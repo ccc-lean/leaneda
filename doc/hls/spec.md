@@ -380,7 +380,7 @@ leaneda/
 | M2 | 位寬推導（§8） | `buildWidthEnv counter8 = some env`；位寬不良模組被拒絕 | ✅ |
 | M3 | Veryl printer（§9） | `emitVeryl counter8` 輸出可通過 `veryl check`，transpile 得到 SystemVerilog | ✅（Veryl 0.23 實測） |
 | M4 | 多步歸納 | 「致能 n 週期後 cnt = cur + ofNat 8 n」證明完成 | ✅ |
-| M5 | 微架構 IR | valid/ready 握手模組 + 精化定理 | 規劃中 |
+| M5 | 微架構 IR | valid/ready 握手模組 + 精化定理 | 規劃中（見 [roadmap.md](roadmap.md) v0.4）|
 
 ---
 

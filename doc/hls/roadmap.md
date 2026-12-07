@@ -1,0 +1,318 @@
+# LeanEDA HLS — 版本路線圖（v0.1 → v1.0）
+
+版本：0.1
+狀態：規劃中
+對應規格：[spec.md](spec.md)（§13 里程碑 M1–M4 已完成）
+
+---
+
+## 0. 總覽
+
+```
+v0.1 ──── RTL IR 核心與語義（已完成）
+  │
+v0.2 ──── 良構檢查、模組層級、測試基建
+  │
+v0.3 ──── HLS 前端 combinator DSL + 黃金模型精化
+  │
+v0.4 ──── 微架構 IR：valid/ready 握手、FIFO、管線暫存器
+  │
+v0.5 ──── 排程 IR：資料流圖 → cycle 排程 → 排程正確性定理
+  │
+v0.6 ──── 控制流：FSM IR、記憶體模型（RAM / load-store）
+  │
+v0.7 ──── 證明自動化：bv_decide / grind 整合、參數化生成器
+  │
+v0.8 ──── 效能證明：latency / throughput 定理、EDA 回饋迴路
+  │
+v0.9 ──── 工具鏈整合：CLI、共模擬（co-simulation）、LEC、文件
+  │
+v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineering
+```
+
+### 跨版本不變式（每個版本都必須維持）
+
+| # | 不變式 |
+|---|--------|
+| I1 | `lake build` 全綠、**零 `sorry`**、零錯誤 |
+| I2 | 既有定理不可刪除或弱化；只能新增或強化 |
+| I3 | `emitVeryl` 輸出通過 `veryl check`（以 CI 自動驗證） |
+| I4 | IR 破壞性變更必須同步更新 spec.md 對應章節與所有下游證明 |
+| I5 | 新增 IR pass 一律附「精化定理或等價性測試」，禁止未證明的最佳化 |
+
+---
+
+## 1. v0.1 — RTL IR 核心（✅ 已完成，現行版本）
+
+對應 spec §13 M1–M4。
+
+- ✅ RTL IR（`CombExpr` / `RegDecl` / `RtlModule`）與 cycle 語義（`stepClock` / `runCycles`）
+- ✅ 位寬推導（`inferWidth` / `buildWidthEnv`）
+- ✅ Veryl 後端 printer（Veryl 0.23 實測：`veryl check` + transpile 通過）
+- ✅ `counter8` 範例：reset / 單步遞增 / n 週期歸納定理
+
+---
+
+## 2. v0.2 — 良構檢查、模組層級、測試基建
+
+**主題：讓 IR 「拒絕錯的」並「組得起來」。**
+
+### 2.1 靜態良構檢查（spec §6.2）
+
+- [ ] `checkModule : RtlModule → Option WFError`：
+  組合迴圈偵測（DAG 檢查）、雙重驅動、位寬一致（`nextExpr` / `enable` vs `reg.width`）、
+  訊號名稱衝突（埠 vs 暫存器 vs wire）。
+- [ ] `emitVeryl` 強制先通過 `checkModule`（良構是輸出的前置條件）。
+- [ ] 良構檢查本身的總函數性質與正確性單元測試。
+
+### 2.2 模組層級（hierarchy）
+
+- [ ] `CombExpr` 新增 `instance` 節點或獨立的 `ModuleInst` 宣告，
+  支援子模組實例化與埠連線。
+- [ ] 層級模組的語義：`stepClock` 遞迴展開子模組，或定義「模組組合語義」定理。
+- [ ] printer 輸出多檔 / 多模組。
+
+### 2.3 測試與 CI 基建
+
+- [ ] Lean 側：IR 構建 helper（避免手寫巢狀結構字面量）。
+- [ ] CI：`lake build` + `veryl check`（產出物逐例驗證）自動化。
+- [ ] 標準測試模組集：計數器、移位暫存器、簡單 FSM——每個都附定理。
+
+### 驗收標準
+
+- 含組合迴圈 / 雙重驅動 / 位寬錯誤的模組被 `checkModule` 拒絕（有測試）。
+- 兩層層級模組（如 counter + top wrapper）通過語義與 printer 測試。
+
+---
+
+## 3. v0.3 — HLS 前端 DSL + 黃金模型精化
+
+**主題：使用者第一次能用「像演算法」的寫法描述硬體，並證明它對。**
+
+### 3.1 純函數黃金模型慣例
+
+- [ ] 定立 golden model 慣例：`spec : input → output`（純函數，型別即位寬）。
+- [ ] 精化定理樣板：`RTL 行為 == spec`（組合模組先做：`comb eval == spec`）。
+
+### 3.2 Combinator DSL（Lean 內嵌，非 macro）
+
+- [ ] `HLS.DSL`：`const` / `sig` / `mux` / `bin` 的 combinator + `>` 串接風格，
+  elaboration 直接產生 `CombExpr` / `RtlModule`。
+- [ ] DSL 構建的正確性：由於只產生 IR，TCB 原則（spec §原則 B）自動滿足；
+  提供建構器性質測試。
+
+### 3.3 第一個精化定理族
+
+- [ ] 加法器、比較器、mux 樹：`evalExpr` 結果 == 數學規格。
+- [ ] 位寬語義文件化：`trunc` / `zext` 對應的數學運算（mod / 零擴充）。
+
+### 驗收標準
+
+- 用 DSL 寫一個 8-bit ALU（add/sub/and/or/eq），附完整精化定理。
+- DSL 產生的模組通過 `checkModule` + `veryl check`。
+
+---
+
+## 4. v0.4 — 微架構 IR：握手與管線（spec §11 起步）
+
+**主題：引進時序正確性——不只「值對」，還要「每個 cycle 的介面行為對」。**
+
+### 4.1 微架構 IR（MicroArchIR）
+
+- [ ] `valid` / `ready` 握手通道型別與語義（valid 穩定性、無死結假設）。
+- [ ] 元件庫 IR：暫存器級（stage）、FIFO、skid buffer、任意組合函數段。
+- [ ] Cycle-accurate 語義：沿用 `stepClock` 風格，狀態含通道訊號。
+
+### 4.2 證明目標
+
+- [ ] 握手合法性定理：`valid && !ready` 時 valid 與 payload 穩定。
+- [ ] FIFO 容量 / 順序性質（對有限長度先證；無限行為後續歸納）。
+- [ ] 管線正確性：N 級管線的輸出序列 == 輸入序列延遲 N。
+
+### 4.3 Lowering
+
+- [ ] MicroArchIR → RTL IR 的 lowering pass + 精化定理
+  （微架構 `stepClock` 精化到 RTL `stepClock`）。
+
+### 驗收標準
+
+- valid/ready FIFO（深度 2）與 3 級管線：握手定理 + 精化定理通過，
+  輸出 Veryl 通過 `veryl check`。
+
+---
+
+## 5. v0.5 — 排程 IR：資料流 → cycle 排程
+
+**主題：HLS 的心臟——排程本身成為被證明的物件。**
+
+### 5.1 排程 IR（ScheduledIR）
+
+- [ ] 資料流圖（DFG）表示：運算節點、依賴邊、資源類型。
+- [ ] 排程結果表示：節點 → cycle 指派、管線級切割、資源綁定（binding）。
+- [ ] 定界迴圈表示：trip count 已知的迴圈、展開參數。
+
+### 5.2 排程正確性
+
+- [ ] 排程合法性檢查：依賴邊 `src.cycle < dst.cycle`、資源獨佔無衝突。
+- [ ] **排程精化定理**：排程後模組的 `runCycles` 行為 == 排程前資料流語義。
+- [ ] 簡單排程器（ASAP / ALAP）實作 + 其正確性引理。
+
+### 驗收標準
+
+- FIR 濾波器（定長 tap）：DFG → ASAP 排程 → lowering → Veryl，
+  全鏈路含排程精化定理。
+
+---
+
+## 6. v0.6 — 控制流：FSM 與記憶體
+
+**主題：離開純資料流，涵蓋控制密集與狀態密集設計。**
+
+### 6.1 FSM IR
+
+- [ ] 明確狀態機 IR：狀態列舉、轉移條件、Moore/Mealy 輸出、與握手介面整合。
+- [ ] FSM 語義與 RTL lowering + 精化定理。
+- [ ] FSM 死結 / 不可達狀態的靜態檢查。
+
+### 6.2 記憶體模型
+
+- [ ] `MemDecl`：同步 / 非同步讀、單 / 雙埠、initial content（`BitVec` 陣列語義）。
+- [ ] 記憶體讀寫衝突語義（同 cycle 讀寫行為明確定義，禁止未定義）。
+- [ ] printer 對應：Veryl `memory` 或暫存器陣列；讀寫衝突由良構檢查拒絕或明確編碼。
+
+### 6.3 迴圈控制
+
+- [ ] 迴圈狀態機生成（trip counter + 完成訊號）+ 精化定理。
+
+### 驗收標準
+
+- 內建小型記憶體（如 16×8 RAM）的 stream 處理模組：
+  FSM 控制 + 記憶體存取 + 全行為精化定理。
+
+---
+
+## 7. v0.7 — 證明自動化與參數化
+
+**主題：讓證明成本隨設計規模成長得夠慢。**
+
+### 7.1 證明自動化
+
+- [ ] 位元向量目標的 `bv_decide` 整合策略（等價性檢查 Goal → BV 编碼）。
+- [ ] `grind` / 自訂 simp set：模組級證明的標準 tactic 套件（`hls_simp`）。
+- [ ] 效能基準：追蹤大型模組證明的編譯時間，防止 meta 層複雜度失控（spec §風險）。
+
+### 7.2 參數化生成器
+
+- [ ] 位寬 / 深度參數化的模組函數：`FIFO.ofDepth n`、`pipeline.ofStages k`。
+- [ ] 參數化定理：對任意 `n` / `k` 成立的性質（歸納 / 分域）。
+- [ ] 參數合法性（如深度 ≥ 1）在型別層強制。
+
+### 驗收標準
+
+- ALU 精化定理改由 `bv_decide` 自動化（取代手工 simp）。
+- 參數化 FIFO 對任意深度 `n` 的握手定理。
+
+---
+
+## 8. v0.8 — 效能證明與 EDA 回饋
+
+**主題：把 PPA 迴路接起來——正確性可證、效能可述。**
+
+### 8.1 效能性質定理
+
+- [ ] Latency 定理：模組從 input valid 到 output valid 的 cycle 數上界 / 精確值。
+- [ ] Throughput 定理：穩定供料下的每 N cycle 產出率。
+- [ ] 效能證明與功能精化共用語義基礎（同一定理的兩個面向）。
+
+### 8.2 EDA 回饋迴路
+
+- [ ] 解析 `veryl build` → 綜合報告（或外部工具 JSON）的介面（僅讀取，不入 TCB）。
+- [ ] 回饋驅動的排程調整：管線級數 / 資源綁定參數化，
+  重新產生 IR 後**所有正確性定理自動重跑**。
+
+### 驗收標準
+
+- FIR 案例附 latency / throughput 定理。
+- 調整管線級數參數 → 重建 → 全部定理重新通過（CI 演示）。
+
+---
+
+## 9. v0.9 — 工具鏈整合
+
+**主題：從「函式庫」變成「工具」。**
+
+### 9.1 CLI 與專案工作流
+
+- [ ] `leaneda` 執行檔：`check`（良構）、`emit`（Veryl / SV）、`proof`（跑定理）。
+- [ ] 專案描述檔與多模組專案支援。
+
+### 9.2 驗證工具整合
+
+- [ ] 共模擬：Lean `runCycles` vs 開源模擬器（Verilator / Icarus）比對向量（測試用，不入 TCB）。
+- [ ] LEC 抽查管線：printer 輸出 vs IR 語義的獨立等價性抽查。
+- [ ] SVA 產生：由 IR 自動產生握手 / reset 斷言附在輸出中。
+
+### 9.3 文件與生態
+
+- [ ] 使用者指南（非 spec 的 tutorial）、API 參考自動產生。
+- [ ] 範例庫：計數器、FIFO、管線、FIR、小型 FSM 控制器。
+
+### 驗收標準
+
+- CLI 全流程 demo：DSL → 證明 → Veryl → SV → 模擬比對，單一指令完成。
+
+---
+
+## 10. v1.0 — API 穩定版
+
+**主題：承諾穩定性，交出一個完整的端到端故事。**
+
+### 10.1 旗艦案例
+
+- [ ] 完整密碼學或 DSP 核心（候選：輕量區塊加密如 Xoodoo/Ascon round、
+  或可配置 FIR / FFT 蝶形運算），要求：
+  - 演算法規格 == 數學定義（含權威文獻對照）
+  - 全模組精化定理鏈（spec → DFG → scheduled → RTL）
+  - latency / throughput 定理
+  - 非常數資料路徑的全輸入域證明（非抽樣）
+
+### 10.2 穩定性承諾
+
+- [ ] RTL IR / MicroArchIR / ScheduledIR 的 API 凍結與 deprecation 政策。
+- [ ] 語義文件定稿：每個 IR 節點的數學語義、每個 lowering 的精化定理索引。
+- [ ] TCB 清單定稿（spec §10 落地為產物）。
+
+### 10.3 Release engineering
+
+- [ ] 語義版本政策、changelog、不相容變更流程。
+- [ ] 效能回歸追蹤（證明編譯時間、printer 輸出大小）。
+- [ ] 可重現建置：鎖定 Lean toolchain 與 Veryl 版本。
+
+### 驗收標準（v1.0 定義）
+
+1. 旗艦案例定理鏈全綠、零 sorry，且覆蓋全輸入域。
+2. CI 矩陣全綠：Lean + Veryl + 共模擬比對。
+3. 文件完整度：新使用者能依 tutorial 在一天內重現 counter → FIFO → FIR 全流程。
+
+---
+
+## 11. 風險與對策
+
+| 風險 | 影響版本 | 對策 |
+|------|----------|------|
+| 證明維護成本隨 IR 演進爆炸 | v0.4+ | 每層 IR 精化定理分層維護；IR 變更走 I4 流程 |
+| macro / DSL elaboration bug 靜默破壞語義 | v0.3+ | DSL 只產生 IR；IR 檢查 + 定理為唯一信任來源（TCB 原則 B） |
+| 大型模組 simp / bv_decide 編譯時間失控 | v0.7 | 效能基準 + 效能回歸追蹤；證明拆小步 |
+| 記憶體 / 握手語義設計錯誤導致大規模重做 | v0.4, v0.6 | 先在小案例上證明語義自洽，再擴充元件庫 |
+| Veryl 語法演進（如 0.23 的 port 語法變更） | 全部 | printer 白名單 + CI `veryl check` 釘選版本；語法變更只改 printer 一層 |
+| 與 EDA 工具的語義落差被誤當成 Lean 保證 | v0.8+ | TCB 邊界文件化（spec §10）；LEC / 共模擬僅為抽查 |
+
+---
+
+## 12. 版本對應 spec 里程碑
+
+| Roadmap | Spec §13 里程碑 |
+|---------|-----------------|
+| v0.1 | M1–M4 ✅ |
+| v0.4 | M5（微架構 IR） |
+| v0.5+ | 超出原 M 編號，擴充中 |
