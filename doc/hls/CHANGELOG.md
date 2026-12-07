@@ -2,6 +2,19 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.4] — 微架構 IR：握手、FIFO、管線
+
+### 新增
+- `LeanEDA.HLS.MicroArch`：
+  - `RegStage` 暫存器級 + `regStage_stable` / `regStage_backpressure`
+  - `Fifo2` 深度 2 FIFO + `fifo2_stable` / `fifo2_no_accept` / `fifo2_backpressure`
+  - `Pipe3` 三級管線 + `pipe3_latency`（3-cycle latency）/ `pipe3_idle_stay`（歸納）
+  - `regStageRTL` lowering + `regStageRTL_refine`（RTL == 微架構語義，全輸入域）
+- 範例輸出新增 `reg_stage`（通過 veryl check + transpile）。
+
+### 修正
+- `pipe3Step` 管線級轉發後清空（資料不重複持有），符合無背壓管線語義。
+
 ## [v0.3] — Combinator DSL 與黃金模型精化
 
 ### 新增

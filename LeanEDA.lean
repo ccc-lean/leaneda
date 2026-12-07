@@ -4,6 +4,7 @@ import LeanEDA.HLS.Width
 import LeanEDA.HLS.WF
 import LeanEDA.HLS.Hierarchy
 import LeanEDA.HLS.DSL
+import LeanEDA.HLS.MicroArch
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg

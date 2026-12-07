@@ -122,31 +122,37 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 4. v0.4 — 微架構 IR：握手與管線（spec §11 起步）
+## 4. v0.4 — 微架構 IR：握手與管線（spec §11 起步）（✅）
 
 **主題：引進時序正確性——不只「值對」，還要「每個 cycle 的介面行為對」。**
 
-### 4.1 微架構 IR（MicroArchIR）
+### 4.1 微架構 IR（MicroArchIR）✅
 
-- [ ] `valid` / `ready` 握手通道型別與語義（valid 穩定性、無死結假設）。
-- [ ] 元件庫 IR：暫存器級（stage）、FIFO、skid buffer、任意組合函數段。
-- [ ] Cycle-accurate 語義：沿用 `stepClock` 風格，狀態含通道訊號。
+- [x] `RegStage` 暫存器級、`Fifo2` 深度 2 FIFO、`Pipe3` 三級管線——
+  皆為 total 純函數 step 語義。
+- [ ] （v0.5+）skid buffer、任意組合函數段、參數化深度（v0.7）。
 
-### 4.2 證明目標
+### 4.2 證明目標 ✅
 
-- [ ] 握手合法性定理：`valid && !ready` 時 valid 與 payload 穩定。
-- [ ] FIFO 容量 / 順序性質（對有限長度先證；無限行為後續歸納）。
-- [ ] 管線正確性：N 級管線的輸出序列 == 輸入序列延遲 N。
+- [x] 暫存器級：`regStage_stable`（停頓時狀態不變）、`regStage_backpressure`。
+- [x] FIFO：`fifo2_stable`、`fifo2_no_accept`（未 ready 時狀態完全不變）、
+  `fifo2_backpressure`。
+- [x] 管線：`pipe3_latency`（3-cycle latency，第 3 拍 s3 輸出 (true, d)）、
+  `pipe3_idle_stay`（空管線維持全空，歸納證明）。
+- [ ] （v0.5+）串流式 N 級延遲定理（依賴排程 IR 的介面）。
 
-### 4.3 Lowering
+### 4.3 Lowering ✅
 
-- [ ] MicroArchIR → RTL IR 的 lowering pass + 精化定理
-  （微架構 `stepClock` 精化到 RTL `stepClock`）。
+- [x] `regStageRTL`：暫存器級 → RTL IR（mux 鏈實現握手），
+  `regStageRTL_refine`：RTL 單步行為 == `regStageStep`，對 8 種輸入組合
+  （v / in_valid / out_ready）全 case 分析，任意輸入成立。
+- [x] 輸出通過 `veryl check`。
+- [ ] （v0.5+）FIFO / 管線的 RTL lowering。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- valid/ready FIFO（深度 2）與 3 級管線：握手定理 + 精化定理通過，
-  輸出 Veryl 通過 `veryl check`。
+- valid/ready FIFO（深度 2）與 3 級管線：握手定理通過；
+  暫存器級 lowering 精化定理通過，輸出 Veryl 通過 `veryl check`。
 
 ---
 

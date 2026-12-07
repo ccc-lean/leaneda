@@ -13,7 +13,8 @@ def examples : List (String × RtlModule) := [
   ("counter8", counter8),
   ("shiftreg2", shiftreg2),
   ("counter8_top", counter8Top),
-  ("alu8", alu8)
+  ("alu8", alu8),
+  ("reg_stage", regStage8)
 ]
 
 def moduleLib : List RtlModule := [counter8, shiftreg2]
