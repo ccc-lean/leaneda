@@ -1,0 +1,6 @@
+name = "LeanEDA"
+version = "0.1.0"
+defaultTargets = ["LeanEDA"]
+
+[[lean_lib]]
+name = "LeanEDA"
