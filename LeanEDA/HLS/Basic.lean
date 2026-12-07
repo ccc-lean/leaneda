@@ -51,13 +51,30 @@ structure CombAssign where
   expr   : CombExpr
   deriving Repr
 
+/--
+子模組實例（roadmap v0.2）。
+
+`childName` 指向模組庫中的子模組（避免遞迴型別）；
+`conns` 為 (子模組埠名, 父層訊號名) 連線表：
+子模組的輸入埠由父層訊號驅動；子模組輸出埠驅動父層訊號。
+未連線的埠會在扁平化後被 `checkModule` 判為未定義 / 懸空。
+-/
+structure ModuleInst where
+  instName  : SigId
+  childName : String
+  conns     : List (SigId × SigId)
+  deriving Repr
+
 structure RtlModule where
   name      : String
   syncReset : Bool := true
   ports     : List PortDecl := []
   combLogic : List CombAssign := []
   regs      : List RegDecl := []
+  insts     : List ModuleInst := []
   deriving Repr
+
+deriving instance Inhabited for RtlModule
 
 /-- 狀態更新：`setSig st id v k` 在 `k = id` 時為 `some v`，否則沿用 `st k`。 -/
 def setSig (st : State) (id : SigId) (val : Σ w : Nat, BitVec w) : State :=

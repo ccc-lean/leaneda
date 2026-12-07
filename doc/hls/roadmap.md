@@ -53,35 +53,37 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 2. v0.2 — 良構檢查、模組層級、測試基建
+## 2. v0.2 — 良構檢查、模組層級、測試基建（✅）
 
 **主題：讓 IR 「拒絕錯的」並「組得起來」。**
 
-### 2.1 靜態良構檢查（spec §6.2）
+### 2.1 靜態良構檢查（spec §6.2）✅
 
-- [ ] `checkModule : RtlModule → Option WFError`：
-  組合迴圈偵測（DAG 檢查）、雙重驅動、位寬一致（`nextExpr` / `enable` vs `reg.width`）、
+- [x] `checkModule : RtlModule → Option WFError`：
+  組合迴圈偵測（拓撲序檢查）、雙重驅動、位寬一致（`nextExpr` / `enable` vs `reg.width`）、
   訊號名稱衝突（埠 vs 暫存器 vs wire）。
-- [ ] `emitVeryl` 強制先通過 `checkModule`（良構是輸出的前置條件）。
-- [ ] 良構檢查本身的總函數性質與正確性單元測試。
+- [x] `emitVeryl` 強制先通過 `checkModule`（良構是輸出的前置條件）。
+- [x] 良構檢查以 kernel 求值（`rfl`）測試：正向 2 例、負向 5 例。
 
-### 2.2 模組層級（hierarchy）
+### 2.2 模組層級（hierarchy）✅（v0.2 限制：單層扁平化）
 
-- [ ] `CombExpr` 新增 `instance` 節點或獨立的 `ModuleInst` 宣告，
-  支援子模組實例化與埠連線。
-- [ ] 層級模組的語義：`stepClock` 遞迴展開子模組，或定義「模組組合語義」定理。
-- [ ] printer 輸出多檔 / 多模組。
+- [x] `ModuleInst` 宣告（模組庫查表 + 連線表），支援子模組實例化與埠連線。
+- [x] 層級模組的語義：`stepClockH` = 扁平化後 `stepClock`；
+  扁平化結構相等定理 + 語義傳遞定理。
+- [x] printer 輸出多檔 / 多模組（`scripts/EmitExamples.lean`）。
+- [ ] （延後至 v0.3+）巢狀層級自動遞迴扁平化。
 
-### 2.3 測試與 CI 基建
+### 2.3 測試與 CI 基建 ✅
 
-- [ ] Lean 側：IR 構建 helper（避免手寫巢狀結構字面量）。
-- [ ] CI：`lake build` + `veryl check`（產出物逐例驗證）自動化。
-- [ ] 標準測試模組集：計數器、移位暫存器、簡單 FSM——每個都附定理。
+- [x] CI：`lake build` + `veryl check`（產出物逐例驗證）自動化。
+- [x] 標準測試模組集：計數器、移位暫存器（各附定理）。
+- [ ] （延後）簡單 FSM 測試模組（v0.6 FSM IR 後補）。
+- [ ] （延後）IR 構建 helper（併入 v0.3 DSL combinator）。
 
-### 驗收標準
+### 驗收標準 ✅
 
 - 含組合迴圈 / 雙重驅動 / 位寬錯誤的模組被 `checkModule` 拒絕（有測試）。
-- 兩層層級模組（如 counter + top wrapper）通過語義與 printer 測試。
+- 兩層層級模組（counter + top wrapper）通過語義與 printer 測試。
 
 ---
 

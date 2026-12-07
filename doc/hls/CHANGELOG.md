@@ -1,0 +1,30 @@
+# Changelog — LeanEDA HLS
+
+格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
+
+## [v0.2] — 良構檢查、模組層級、測試基建
+
+### 新增
+- `LeanEDA.HLS.WF`：`checkModule` 良構檢查
+  （名稱唯一性 / 雙重驅動 / 組合迴圈 / 未定義訊號 / 位寬一致），
+  `emitVeryl` 以其為前置條件。
+- `LeanEDA.HLS.Hierarchy`：`ModuleInst` 子模組實例、`flattenModule` 扁平化、
+  `stepClockH` 層級語義（v0.2 限制：子模組須為扁平模組）。
+- 測試模組集：`shiftreg2`（2 級移位暫存器，含 reset / step 定理）。
+- `counter8Top` 層級範例：扁平化結構相等 + 語義傳遞定理 + fail-safe 測試。
+- 良構負向測試五例（rfl / kernel 求值）。
+- `scripts/EmitExamples.lean` + `scripts/check_examples.sh`：範例輸出 Veryl 驗證。
+- CI（GitHub Actions）：`lake build` + `veryl check`。
+
+### 修正
+- `updateRegs` 的累加狀態不再被誤用為讀取狀態
+  （暫存器 next 值一律讀取進入本步前的 combSt，符合 spec §7.2）。
+- `checkModule` 允許「輸出埠由組合邏輯驅動」的合法模式。
+
+## [v0.1] — RTL IR 核心與語義
+
+- RTL IR（`CombExpr` / `RegDecl` / `RtlModule`）與 cycle 語義。
+- 位寬推導（`inferWidth` / `buildWidthEnv`）。
+- Veryl 0.23 後端 printer（`veryl check` + transpile 實測通過）。
+- `counter8` 範例：reset / 單步遞增 / n 週期歸納定理。
+- `doc/hls/spec.md` 設計規格書。

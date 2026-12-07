@@ -1,0 +1,21 @@
+module counter8_top (
+    clk: input clock,
+    rst: input reset,
+    en: input logic,
+    cnt_out: output logic<8>
+) {
+    var u0_next_cnt: logic<8>;
+    var u0_cnt: logic<8>;
+
+    always_comb {
+        u0_next_cnt = (u0_cnt + 8'd1);
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            u0_cnt = 8'd0;
+        } else if en {
+            u0_cnt = u0_next_cnt;
+        }
+    }
+    assign cnt_out = u0_cnt;
+}

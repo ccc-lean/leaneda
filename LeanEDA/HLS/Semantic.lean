@@ -70,21 +70,22 @@ def nextRegVal (combSt : State) (reg : RegDecl) (rst : Bool) : Option (Σ w : Na
         combSt reg.name
 
 /--
-暫存器更新：各暫存器的 next 值一律由「進入本步前的 combSt」計算，
-即同週期讀寫不會看到其他暫存器的新值（等同 Veryl 暫存器賦值語義）。
+暫存器更新：各暫存器的 next 值一律由「進入本步前的 combSt」計算
+（`acc` 僅累加寫入，不做讀取），即同週期讀寫不會看到其他暫存器的新值
+（等同 Veryl 暫存器賦值語義）。
 -/
-def updateRegs (combSt : State) (rst : Bool) : List RegDecl → Option State
-  | [] => some combSt
-  | reg :: rest => do
+def updateRegs (combSt : State) (rst : Bool) : List RegDecl → State → Option State
+  | [], acc => some acc
+  | reg :: rest, acc => do
     let v ← nextRegVal combSt reg rst
-    updateRegs (setSig combSt reg.name v) rst rest
+    updateRegs combSt rst rest (setSig acc reg.name v)
 
 /--
 單步時鐘轉移（doc/hls/spec.md §7.2）：先組合階段，再時鐘邊緣階段。
 -/
 def stepClock (m : RtlModule) (st : State) (rst : Bool) : Option State := do
   let combSt ← evalCombList st m.combLogic
-  updateRegs combSt rst m.regs
+  updateRegs combSt rst m.regs combSt
 
 /-- 多步執行：對 reset 序列逐套用 `stepClock`。 -/
 def runCycles (m : RtlModule) (st : State) : List Bool → Option State

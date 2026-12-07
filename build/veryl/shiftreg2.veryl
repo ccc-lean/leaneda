@@ -1,0 +1,26 @@
+module shiftreg2 (
+    clk: input clock,
+    rst: input reset,
+    d: input logic<8>,
+    out: output logic<8>
+) {
+    var r0: logic<8>;
+    var r1: logic<8>;
+
+    always_ff (clk, rst) {
+        if_reset {
+            r0 = 8'd0;
+        } else {
+            r0 = d;
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            r1 = 8'd0;
+        } else {
+            r1 = r0;
+        }
+    }
+    assign out = r1;
+}

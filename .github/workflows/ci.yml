@@ -1,0 +1,15 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          test: false
+      - name: Install Veryl
+        run: cargo install veryl --locked
+      - name: Verify emitted Veryl (invariant I3)
+        run: ./scripts/check_examples.sh

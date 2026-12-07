@@ -4,7 +4,7 @@ LeanEDA / HLS — Veryl 後端 printer（doc/hls/spec.md §9）
 原則：printer 忠實轉譯，不做最佳化；位寬一律由 WidthEnv 推導，禁止硬編碼。
 -/
 
-import LeanEDA.HLS.Width
+import LeanEDA.HLS.WF
 
 namespace LeanEDA.HLS
 
@@ -79,9 +79,12 @@ def renderOutputAssigns (m : RtlModule) : String :=
 
 /--
 將 RTL IR 轉譯為 Veryl（doc/hls/spec.md §9）。
+
+前置條件：`checkModule` 良構通過（roadmap v0.2）；
 位寬推導失敗（`buildWidthEnv = none`）時回傳 `none`，拒絕輸出。
 -/
 def emitVeryl (m : RtlModule) : Option String := do
+  guard ((checkModule m).isNone)
   let env ← buildWidthEnv m
   let varSec ← renderVarDecls m env
   let combSec := renderAlwaysComb m
