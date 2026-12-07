@@ -12,7 +12,8 @@ open LeanEDA.HLS
 def examples : List (String × RtlModule) := [
   ("counter8", counter8),
   ("shiftreg2", shiftreg2),
-  ("counter8_top", counter8Top)
+  ("counter8_top", counter8Top),
+  ("alu8", alu8)
 ]
 
 def moduleLib : List RtlModule := [counter8, shiftreg2]

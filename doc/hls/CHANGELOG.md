@@ -2,6 +2,21 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.3] — Combinator DSL 與黃金模型精化
+
+### 新增
+- `LeanEDA.HLS.DSL`：`cst` / `var` / `muxE` / `addE` / `subE` / `andE` / `orE` /
+  `xorE` / `eqE` / `ultE` / `zextE` / `truncE` 建構器。
+- `alu8` 範例 + `alu8_refine`：全輸入域精化定理（`evalExpr == aluSpec`）。
+- 位寬語義定理：`trunc_sem`（截斷 == mod 2^nw）、`zext_sem`（零擴充不變值）。
+
+### 變更（printer / WF）
+- mux lowering：Veryl 0.23 的 `if` 為敘述而非運算式，`lowerAssign` 把 RHS
+  頂層 mux 鏈展開為巢狀 if-else；WF 新增 `nestedMux` 規則
+  （禁止 mux 出現在 `bin` / `zext` / `trunc` 運算元內）。
+- 輸出埠驅動統一進 `always_comb`（Veryl 實測允許對 output port 賦值）。
+- 層級前綴分隔符由 `.` 改為 `_`（Veryl 識別碼不允許 `.`）。
+
 ## [v0.2] — 良構檢查、模組層級、測試基建
 
 ### 新增

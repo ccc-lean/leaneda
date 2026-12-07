@@ -23,9 +23,7 @@ def shiftreg2 : RtlModule where
     { name := "r1", width := 8, resetVal := 0#8, nextExpr := .sig "r0" }
   ]
 
-example : checkModule shiftreg2 = none := by
-  simp [checkModule, firstDup, checkTopo, isDefinedBy, combTargets, sigsRead,
-    buildWidthEnv, inferWidth, regWidthOk, shiftreg2]
+example : checkModule shiftreg2 = none := by rfl
 
 theorem shiftreg2_reset_eq (st : State) (d : BitVec 8) (hd : st "d" = some ⟨8, d⟩)
     (r0 r1 : BitVec 8) (hr0 : st "r0" = some ⟨8, r0⟩) (hr1 : st "r1" = some ⟨8, r1⟩) :

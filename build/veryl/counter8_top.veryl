@@ -9,6 +9,7 @@ module counter8_top (
 
     always_comb {
         u0_next_cnt = (u0_cnt + 8'd1);
+        cnt_out = u0_cnt;
     }
     always_ff (clk, rst) {
         if_reset {
@@ -17,5 +18,4 @@ module counter8_top (
             u0_cnt = u0_next_cnt;
         }
     }
-    assign cnt_out = u0_cnt;
 }

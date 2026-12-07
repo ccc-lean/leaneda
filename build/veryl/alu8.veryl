@@ -1,0 +1,25 @@
+module alu8 (
+    clk: input clock,
+    rst: input reset,
+    op: input logic<2>,
+    a: input logic<8>,
+    b: input logic<8>,
+    y: output logic<8>
+) {
+
+    always_comb {
+        if (op == 2'd0) {
+            y = (a + b);
+        } else {
+            if (op == 2'd1) {
+                y = (a - b);
+            } else {
+                if (op == 2'd2) {
+                    y = (a & b);
+                } else {
+                    y = (a | b);
+                }
+            }
+        }
+    }
+}

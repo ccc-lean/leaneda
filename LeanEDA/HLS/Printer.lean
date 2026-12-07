@@ -2,6 +2,8 @@
 LeanEDA / HLS — Veryl 後端 printer（doc/hls/spec.md §9）
 
 原則：printer 忠實轉譯，不做最佳化；位寬一律由 WidthEnv 推導，禁止硬編碼。
+Veryl 0.23 的 `if` 是敘述而非運算式，因此 mux 以 if-else 敘述 lowering
+（`lowerAssign`），僅允許出現在賦值 RHS 頂層（WF 檢查強制）。
 -/
 
 import LeanEDA.HLS.WF
@@ -17,13 +19,14 @@ def binOpToVeryl : BinOp → String
   | .eq  => "=="
   | .ult => "<"
 
+/-- 運算式列印。WF 的 `muxPositionOk` 保證此處不會遇到 mux。 -/
 partial def exprToVeryl : CombExpr → String
   | .const w v => s!"{w}'d{v.toNat}"
   | .sig id    => id
-  | .mux c t f => "(if " ++ exprToVeryl c ++ " { " ++ exprToVeryl t ++ " } else { " ++ exprToVeryl f ++ " })"
   | .bin op l r => s!"({exprToVeryl l} {binOpToVeryl op} {exprToVeryl r})"
   | .zext e nw  => s!"(({exprToVeryl e}) as logic<{nw}>)"
   | .trunc e nw => s!"(({exprToVeryl e}) as logic<{nw}>)"
+  | .mux _ _ _  => "<nested-mux>"  -- unreachable：WF.nestedMux 拒絕
 
 def fmtLogic (w : Nat) : String :=
   if w <= 1 then "logic" else s!"logic<{w}>"
@@ -40,7 +43,7 @@ def renderPorts (ports : List PortDecl) : String :=
     s!"    {p.name}: {dir}{fmtPortType p.width}")
   String.intercalate ",\n" (base ++ user)
 
-/-- 輸出埠名稱集合（由 `assign` 驅動，不宣告 `var`、不進 `always_comb`）。 -/
+/-- 輸出埠名稱集合（不宣告 `var`、由專屬驅動區處理）。 -/
 def isOutputPort (m : RtlModule) (id : SigId) : Bool :=
   m.ports.any (fun p => p.dir == .output && p.name == id)
 
@@ -53,29 +56,37 @@ def renderVarDecls (m : RtlModule) (env : WidthEnv) : Option String := do
   let lines := wireLines ++ regLines
   if lines.isEmpty then pure "" else pure (String.intercalate "\n" lines ++ "\n")
 
+/--
+賦值 lowering：RHS 頂層的 mux 鏈展開為巢狀 if-else 敘述，
+其餘運算式直接賦值。`ind` 為基準縮排。
+-/
+def lowerAssign (ind : String) (target : String) : CombExpr → String
+  | .mux c t f =>
+    ind ++ "if " ++ exprToVeryl c ++ " {\n"
+      ++ lowerAssign (ind ++ "    ") target t ++ "\n"
+      ++ ind ++ "} else {\n"
+      ++ lowerAssign (ind ++ "    ") target f ++ "\n"
+      ++ ind ++ "}"
+  | e => ind ++ target ++ " = " ++ exprToVeryl e ++ ";"
+
 def renderAlwaysComb (m : RtlModule) : String :=
-  let assigns := m.combLogic.filter (fun a => !(isOutputPort m a.target))
-  if assigns.isEmpty then ""
+  if m.combLogic.isEmpty then ""
   else
-    let body := assigns.map (fun a => s!"        {a.target} = {exprToVeryl a.expr};")
+    let body := m.combLogic.map (fun a => lowerAssign "        " a.target a.expr)
     "    always_comb {\n" ++ String.intercalate "\n" body ++ "\n    }\n"
 
 def renderRegBlock (reg : RegDecl) : String :=
   let rstAssign := s!"            {reg.name} = {reg.width}'d{reg.resetVal.toNat};"
-  let nextAssign := s!"            {reg.name} = {exprToVeryl reg.nextExpr};"
+  let nextBody := lowerAssign "            " reg.name reg.nextExpr
   let body :=
     match reg.enable with
     | none =>
-      "        if_reset {\n" ++ rstAssign ++ "\n        } else {\n" ++ nextAssign ++ "\n        }"
+      "        if_reset {\n" ++ rstAssign ++ "\n        } else {\n"
+        ++ nextBody ++ "\n        }"
     | some enExpr =>
-      "        if_reset {\n" ++ rstAssign ++ "\n        } else if " ++ exprToVeryl enExpr
-        ++ " {\n" ++ nextAssign ++ "\n        }"
+      "        if_reset {\n" ++ rstAssign ++ "\n        } else if "
+        ++ exprToVeryl enExpr ++ " {\n" ++ nextBody ++ "\n        }"
   "    always_ff (clk, rst) {\n" ++ body ++ "\n    }\n"
-
-def renderOutputAssigns (m : RtlModule) : String :=
-  let assigns := m.combLogic.filter (fun a => isOutputPort m a.target)
-  assigns.map (fun a => s!"    assign {a.target} = {exprToVeryl a.expr};")
-    |> String.intercalate "\n"
 
 /--
 將 RTL IR 轉譯為 Veryl（doc/hls/spec.md §9）。
@@ -89,9 +100,7 @@ def emitVeryl (m : RtlModule) : Option String := do
   let varSec ← renderVarDecls m env
   let combSec := renderAlwaysComb m
   let regSec := m.regs.map renderRegBlock |> String.intercalate "\n"
-  let outSec := renderOutputAssigns m
-  let outSecStr := if outSec.isEmpty then "" else outSec ++ "\n"
   pure ("module " ++ m.name ++ " (\n" ++ renderPorts m.ports ++ "\n) {\n"
-    ++ varSec ++ "\n" ++ combSec ++ regSec ++ outSecStr ++ "}\n")
+    ++ varSec ++ "\n" ++ combSec ++ regSec ++ "}\n")
 
 end LeanEDA.HLS

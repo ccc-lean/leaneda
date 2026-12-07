@@ -9,6 +9,7 @@ module counter8 (
 
     always_comb {
         next_cnt = (cnt + 8'd1);
+        cnt_out = cnt;
     }
     always_ff (clk, rst) {
         if_reset {
@@ -17,5 +18,4 @@ module counter8 (
             cnt = next_cnt;
         }
     }
-    assign cnt_out = cnt;
 }

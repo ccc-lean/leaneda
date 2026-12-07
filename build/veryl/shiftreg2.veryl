@@ -7,6 +7,9 @@ module shiftreg2 (
     var r0: logic<8>;
     var r1: logic<8>;
 
+    always_comb {
+        out = r1;
+    }
     always_ff (clk, rst) {
         if_reset {
             r0 = 8'd0;
@@ -22,5 +25,4 @@ module shiftreg2 (
             r1 = r0;
         }
     }
-    assign out = r1;
 }

@@ -19,7 +19,32 @@ inductive WFError where
   | widthFail
   /-- 暫存器 nextExpr / enable 位寬與暫存器寬度不符。 -/
   | regWidthMismatch (id : SigId)
+  /-- mux 出現在運算式位置（bin / zext / trunc 的運算元內）；
+      Veryl 0.23 的 if 是敘述而非運算式，printer 無法內聯展開。 -/
+  | nestedMux
   deriving DecidableEq, Repr
+
+/-- 運算式內完全不含 mux。 -/
+def muxFree : CombExpr → Bool
+  | .const _ _ => true
+  | .sig _     => true
+  | .mux _ _ _ => false
+  | .bin _ l r => muxFree l && muxFree r
+  | .zext e _  => muxFree e
+  | .trunc e _ => muxFree e
+
+/--
+mux 位置規則：mux 只能出現在「賦值 RHS 頂層」位置——
+允許 mux 巢狀於 mux 分支（printer 以 if-else 敘述遞迴展開），
+但禁止出現在 `bin` / `zext` / `trunc` 的運算元內（運算式位置）。
+-/
+def muxPositionOk : CombExpr → Bool
+  | .const _ _ => true
+  | .sig _     => true
+  | .mux c t f => muxPositionOk c && muxPositionOk t && muxPositionOk f
+  | .bin _ l r => muxFree l && muxFree r
+  | .zext e _  => muxFree e
+  | .trunc e _ => muxFree e
 
 /-- 收集運算式中讀取的所有訊號。 -/
 def sigsRead : CombExpr → List SigId
@@ -91,9 +116,14 @@ def checkModule (m : RtlModule) : Option WFError :=
               (fun t => m.ports.any (fun p => p.name == t && p.dir == .input)) with
           | some id => some (.nameConflict id)
           | none =>
-            match checkTopo m m.combLogic [] with
-            | some e => some e
-            | none =>
+          match checkTopo m m.combLogic [] with
+          | some e => some e
+          | none =>
+            if !(m.combLogic.all (fun a => muxPositionOk a.expr))
+                || !(m.regs.all (fun r => muxPositionOk r.nextExpr
+                    && (r.enable.all muxPositionOk))) then
+              some .nestedMux
+            else
               match buildWidthEnv m with
               | none => some .widthFail
               | some env =>

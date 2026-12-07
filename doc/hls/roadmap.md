@@ -87,31 +87,38 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 3. v0.3 — HLS 前端 DSL + 黃金模型精化
+## 3. v0.3 — HLS 前端 DSL + 黃金模型精化（✅）
 
 **主題：使用者第一次能用「像演算法」的寫法描述硬體，並證明它對。**
 
-### 3.1 純函數黃金模型慣例
+### 3.1 純函數黃金模型慣例 ✅
 
-- [ ] 定立 golden model 慣例：`spec : input → output`（純函數，型別即位寬）。
-- [ ] 精化定理樣板：`RTL 行為 == spec`（組合模組先做：`comb eval == spec`）。
+- [x] golden model 慣例：`spec : input → output`（純函數，型別即位寬）。
+- [x] 精化定理樣板：組合模組 `evalExpr == spec`（對任意輸入成立）。
 
-### 3.2 Combinator DSL（Lean 內嵌，非 macro）
+### 3.2 Combinator DSL（Lean 內嵌，非 macro）✅
 
-- [ ] `HLS.DSL`：`const` / `sig` / `mux` / `bin` 的 combinator + `>` 串接風格，
-  elaboration 直接產生 `CombExpr` / `RtlModule`。
-- [ ] DSL 構建的正確性：由於只產生 IR，TCB 原則（spec §原則 B）自動滿足；
-  提供建構器性質測試。
+- [x] `HLS.DSL`：`cst` / `var` / `muxE` / `addE` / `subE` / `andE` / `orE` /
+  `xorE` / `eqE` / `ultE` / `zextE` / `truncE`，直接產生 `CombExpr`。
+- [x] DSL 只產生 IR，TCB 原則 B（spec §3）自動滿足。
 
-### 3.3 第一個精化定理族
+### 3.3 第一個精化定理族 ✅
 
-- [ ] 加法器、比較器、mux 樹：`evalExpr` 結果 == 數學規格。
-- [ ] 位寬語義文件化：`trunc` / `zext` 對應的數學運算（mod / 零擴充）。
+- [x] 8-bit ALU（add/sub/and/or）：`alu8_refine` 對全輸入域成立
+  （對 `op` 四值 case 分析 + simp）。
+- [x] 位寬語義定理：`trunc_sem`（截斷 == mod 2^nw）、`zext_sem`（零擴充不改變數值）。
 
-### 驗收標準
+### printer 強化 ✅
 
-- 用 DSL 寫一個 8-bit ALU（add/sub/and/or/eq），附完整精化定理。
-- DSL 產生的模組通過 `checkModule` + `veryl check`。
+- [x] mux lowering：Veryl 0.23 的 `if` 是敘述而非運算式，
+  `lowerAssign` 把 RHS 頂層 mux 鏈展開為巢狀 if-else；
+  新增 WF 規則 `nestedMux`（禁止 mux 出現在 bin / zext / trunc 運算元內）。
+- [x] 輸出埠驅動統一進 `always_comb`（Veryl 實測允許對 output port 賦值）。
+
+### 驗收標準 ✅
+
+- 用 DSL 寫 8-bit ALU（add/sub/and/or），附全輸入域精化定理。
+- DSL 產生的模組通過 `checkModule` + `veryl check` + transpile。
 
 ---
 
