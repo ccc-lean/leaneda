@@ -2,6 +2,16 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.5] — 排程 IR：DFG 與 ASAP
+
+### 新增
+- `LeanEDA.HLS.Schedule`：`DfgNode` / `Dataflow` 資料流圖表示、
+  `asap` ASAP 排程器、`asapAux_all_ge1` 一般性引理（所有節點 cycle ≥ 1）。
+- `adderTree2` 範例：DFG → ASAP（t1@1, y@2）→ 排程後 lowering
+  （cycle 1 節點落管線暫存器）→ `adderTree_refine` 排程精化定理
+  （常數輸入兩拍輸出 == 資料流語義）。
+- 範例輸出新增 `adder_tree_sched`（veryl check 通過）。
+
 ## [v0.4] — 微架構 IR：握手、FIFO、管線
 
 ### 新增

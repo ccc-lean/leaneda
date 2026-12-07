@@ -1,0 +1,21 @@
+module adder_tree_sched (
+    clk: input clock,
+    rst: input reset,
+    a: input logic<8>,
+    b: input logic<8>,
+    c: input logic<8>,
+    y: output logic<8>
+) {
+    var t1_r: logic<8>;
+
+    always_comb {
+        y = (t1_r + c);
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            t1_r = 8'd0;
+        } else {
+            t1_r = (a + b);
+        }
+    }
+}

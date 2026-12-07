@@ -156,26 +156,29 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 5. v0.5 — 排程 IR：資料流 → cycle 排程
+## 5. v0.5 — 排程 IR：資料流 → cycle 排程（✅ 核心）
 
 **主題：HLS 的心臟——排程本身成為被證明的物件。**
 
-### 5.1 排程 IR（ScheduledIR）
+### 5.1 排程 IR（ScheduledIR）✅
 
-- [ ] 資料流圖（DFG）表示：運算節點、依賴邊、資源類型。
-- [ ] 排程結果表示：節點 → cycle 指派、管線級切割、資源綁定（binding）。
-- [ ] 定界迴圈表示：trip count 已知的迴圈、展開參數。
+- [x] 資料流圖表示：`DfgNode`（二元運算 + 依賴）+ `Dataflow`（拓撲序節點串列）。
+- [x] 排程結果表示：節點 → cycle 指派（`asap`）。
+- [ ] （v0.6+）資源綁定（binding）；（v0.6）定界迴圈表示。
 
-### 5.2 排程正確性
+### 5.2 排程正確性 ✅（核心）
 
-- [ ] 排程合法性檢查：依賴邊 `src.cycle < dst.cycle`、資源獨佔無衝突。
-- [ ] **排程精化定理**：排程後模組的 `runCycles` 行為 == 排程前資料流語義。
-- [ ] 簡單排程器（ASAP / ALAP）實作 + 其正確性引理。
+- [x] `asapAux_all_ge1`：所有節點排程 cycle ≥ 1（一般性引理，歸納證明）。
+- [x] 具體設計依賴序性質：y（cycle 2）> t1（cycle 1）（decide 驗證）。
+- [x] **排程精化定理** `adderTree_refine`：排程後（含管線暫存器）模組
+  在常數輸入下兩拍輸出 == 資料流語義 `(a + b) + c`，且 cycle 1 節點值落暫存器。
+- [ ] （v0.6+）一般化 dep-cycle < node-cycle 引理（需拓撲序唯一性檢查配合）、
+  任意 DFG 的自動 lowering。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- FIR 濾波器（定長 tap）：DFG → ASAP 排程 → lowering → Veryl，
-  全鏈路含排程精化定理。
+- 加法樹 DFG → ASAP 排程 → lowering → Veryl（`veryl check` 通過），
+  含排程精化定理。FIR 需要乘法運算（BinOp 擴充後，見 v0.7）。
 
 ---
 

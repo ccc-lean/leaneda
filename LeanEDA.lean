@@ -5,9 +5,11 @@ import LeanEDA.HLS.WF
 import LeanEDA.HLS.Hierarchy
 import LeanEDA.HLS.DSL
 import LeanEDA.HLS.MicroArch
+import LeanEDA.HLS.Schedule
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg
 import LeanEDA.HLS.Examples.Hierarchy
 import LeanEDA.HLS.Examples.WFTests
 import LeanEDA.HLS.Examples.Alu
+import LeanEDA.HLS.Examples.Scheduled
