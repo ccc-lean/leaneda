@@ -16,6 +16,32 @@
 | structure | `ModuleInst` | 子模組實例（roadmap v0.2） |
 | def | `setSig` | 狀態更新：`setSig st id v k` 在 `k = id` 時為 `some v`，否則沿用 `st k` |
 
+## `LeanEDA.HLS.CombStageRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `combStageRtl` | 組合函數段的 RTL（無暫存器；`e` 只讀 in_d） |
+| theorem | `combStageRtl_refine` | 精化（組合）：若 `e` 在輸入狀態下可求值（且只讀 in_d），則 `combStageRtl` 的組合階段成功， out_valid == in_valid，out_d == `evalExpr st e` |
+
+## `LeanEDA.HLS.CompOrder`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `cStep` | 組成路徑的單步：(佇列, skid) ↦ (佇列', skid')，依握手相連 |
+| def | `cOut` | 路徑的輸出（skid 本拍輸出：主槽有效且 out_ready） |
+| def | `cAcc` | 路徑被接受的輸入（FIFO 的接受條件，out_ready = skid 的 in_ready） |
+| def | `cRunState` | 連續執行 |
+| def | `cAccSeq` | 連續執行：被接受輸入的串接 |
+| def | `cOutSeq` | 連續執行：輸出的串接 |
+| def | `skInv` | 不變式：skid 有效則主槽有效（skid 的良構性） |
+| theorem | `comp_alg` | 純列表代數：組成不變式的單步核心 |
+| theorem | `skid_decomp` | skid 的抽象佇列 = 本拍輸出 ++ 出列後剩餘 |
+| theorem | `accept_eq_take` | 接受條件與佇列前綴一致：skid 接受的項目即佇列的出列前綴 |
+| theorem | `comp_inv_step` | 單步的組成不變式：a = o ++ (skid 內容 ++ 佇列內容) |
+| def | `skEmpty` | 空的 skid |
+| theorem | `comp_inv_run` | 連續執行的組成不變式（對任意控制序列） |
+| theorem | `comp_order` | 組成路徑的順序保持（roadmap §2.8 Q8）：從空狀態出發，任意控制序列下， 路徑輸出是被接受輸入序列的前綴，且路徑內容（skid 與 FIFO）是其後綴 |
+
 ## `LeanEDA.HLS.DSL`
 
 | 種類 | 宣告 | 說明 |
@@ -131,6 +157,44 @@
 | def | `fifo2Witness` | 單步後的期望狀態（以 setSig 鏈表示：組合輸出 → 四個暫存器） |
 | theorem | `fifo2Rtl_refine` | 精化定理（roadmap §2.7 P0-2）：`fifo2Rtl` 的單步存在，且四個暫存器 == `fifo2Step` 的對應欄位 |
 
+## `LeanEDA.HLS.Fifo4RTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `popE` | 出列條件 |
+| def | `bvE` | 第 i 槽出列後的有效位（非 mux：僅 and/or/xor 運算） |
+| def | `bdE` | 第 i 槽出列後的資料（mux 僅出現在分支位置） |
+| def | `acceptE` | 入列條件：in_valid 且出列後第 3 槽為空 |
+| def | `pushE` | 第 i 槽的寫入條件：接受，且出列後第 i 槽為空、第 i-1 槽為滿（或 i = 0） |
+| def | `fvReg` | 第 i 槽的有效位暫存器 |
+| def | `fdReg` | 第 i 槽的資料暫存器 |
+| def | `fifo4Rtl` | 深度 4 FIFO 的 RTL（寬度 w） |
+| def | `FRel` | 狀態對應：fv_i ⇔ i < \|q\|；fd_j == q[j]（j < \|q\|）；所有資料槽皆有定義（空槽的值任意） |
+| theorem | `step_regs_get` | 單步的暫存器部分：若各暫存器的下一值皆成功，則單步成功，且各暫存器寫入其下一值 |
+| theorem | `nextRegVal_width` | 無致能的暫存器：下一值寬度與暫存器一致（寬度檢查通過時） |
+| theorem | `comb_fifo4` | 組合階段：輸出只寫 in_ready / out_valid / out_d，其餘訊號保持 |
+| theorem | `fifo4_names_nodup` | 暫存器名稱互異 |
+| theorem | `fifo4Rtl_refine` | 精化定理（roadmap §2.8 Q6）：狀態對應 `FRel st q`（\|q\| ≤ 4）時，單步 RTL 存在，且結果對應 `fifoNStep 4 .. |
+
+## `LeanEDA.HLS.FifoOrder`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `fifoNOut` | 本拍輸出的元素（至多一個：佇列頭，且非空與 outReady） |
+| def | `fifoNAccepted` | 本拍被接受的輸入（與 `fifoNStep` 的條件一致：出列後仍有空間） |
+| theorem | `fifoNStep_decomp` | `fifoNStep` 的分解：先出列（drop 輸出長度），再條件入列 |
+| theorem | `fifoN_empty_no_pop` | 空佇列不輸出 |
+| theorem | `fifoN_inv_step` | 單步不變式：`a = o ++ q` 保持（a：被接受的輸入序列；o：已輸出；q：佇列） |
+| def | `fifoNSteps` | 一串控制輸入（inValid, din, outReady）逐拍作用於佇列 |
+| def | `fifoNAcc` | 逐拍被接受的輸入（依序串接） |
+| def | `fifoNOutSeq` | 逐拍輸出（依序串接） |
+| theorem | `fifoN_inv_run` | 組合不變式：被接受序列 == 已輸出 ++ 佇列內容（對任意控制序列成立） |
+| theorem | `fifoN_order` | FIFO 順序保持（roadmap §3.1）：任意控制序列下，輸出序列是被接受的輸入序列的前綴， 佇列內容是其後綴 |
+| theorem | `fifoN_no_pop_when_empty` | 空佇列在任意控制序列前的首拍不輸出（與 fifoNOut 的定義一致） |
+| def | `fifo2Abs` | Fifo2 的抽象（佇列內容） |
+| theorem | `fifo2_abs_step` | 單步一致性（前提：不變式 r1v → r0v，即第二槽非空時第一槽必非空） |
+| theorem | `fifo2_inv_step` | 不變式保持：r1v → r0v 在單步後仍成立 |
+
 ## `LeanEDA.HLS.Fsm`
 
 | 種類 | 宣告 | 說明 |
@@ -175,6 +239,23 @@
 | theorem | `ofNat_one_eq_ofBool` | `ofNat 1 x == ofBool (x = 1)`（x < 2） |
 | theorem | `toggle_outs_disj` | toggle 的 wf 前提（輸入 start / stop 為 1 bit） |
 | theorem | `toggleRTL_refine` | toggleRTL 精化定理（roadmap v0.6，v1.3.3 改由通用定理證明）： 陳述與 v0.6 相同 |
+
+## `LeanEDA.HLS.FsmHandshake`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `fsmBuf` | 兩狀態握手控制器的轉移（空 / 滿） |
+| def | `fbSReg` | 狀態暫存器 `s`（通用 FSM lowering 的分派式） |
+| def | `fbDatReg` | 資料暫存器 `dat`：in_ready 時載入 in_d |
+| def | `fsmBufRtl` | FSM 控制的握手資料路徑 |
+| theorem | `fsmBuf_hasExit` | 靜態死結檢查：每個狀態皆有出邊（語法層） |
+| theorem | `fsmBuf_no_unreachable` | 靜態可達性：自重置狀態 0 出發，所有狀態皆可達（無死碼） |
+| theorem | `fsmBuf_closed` | 不變式：候選可達集封閉 |
+| theorem | `comb_fsmBuf` | 組合階段的存在性與保持（輸出只寫 in_ready / out_valid / out_d） |
+| theorem | `fbS_next` | 狀態暫存器的下一值（通用 FSM lowering）：== fsmStep |
+| theorem | `fbDat_next` | 資料暫存器的下一值：就緒（空，或 out_ready）時載入 in_d，否則保持 |
+| theorem | `fsmBufRtl_refine` | FSM 控制的握手資料路徑的精化（roadmap §2.8 Q7）：單步 RTL 的狀態暫存器 == `fsmStep fsmBuf`， 資料暫存器 == 握手語義（就緒時載入 in_d） |
+| theorem | `fsmBuf_matches_regStage` | 與 regStageStep 的對應：valid 為「狀態 == 滿」，資料依就緒載入（以語義模型逐條比對） |
 
 ## `LeanEDA.HLS.Handshake`
 
@@ -243,6 +324,23 @@
 | theorem | `ofNat_succ` | 計數器遞增恆等式：ofNat w n + 1 == ofNat w (n + 1) |
 | def | `loopAccRTL` | 累加器迴圈（acc += x）的 RTL 實現：`total` 為編譯期常數、 `cw` 為計數器位寬（需 2^cw > total） |
 | theorem | `loopAccRTL_refine` | Lowering 單步精化：`loopAccRTL` 的單步行為 == `loopStep`（body = acc + x）， 在「未完成且 cnt < total」的工作狀態下成立（以 BitVec ult 比較表示） |
+| def | `loopBodyRTL` | 迴圈 RTL，累積器的下一值為任意組合運算式 `body`（讀 acc_r、x） |
+| theorem | `loopAccRTL_regs_eq` | 累加器迴圈是泛用 body 的特例（body = acc_r + x）：暫存器定義式相同 |
+| theorem | `loopBodyRTL_refine` | 泛用 body 的單步精化：若 body 只讀 acc_r / x，且其值為語義函數 `f acc x`， 則單步後 acc_r == `f acc x`，cnt 與 done 的行為同 `loopAccRTL_refine` |
+
+## `LeanEDA.HLS.MemRegs`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `mName` | 第 i 字的暫存器名稱 |
+| def | `memRdChain` | 讀出鏈：`k` 個字（字 0 … k-1）的 mux；地址 = 字號時取該字，其餘取字 0 |
+| theorem | `muxE_eval` | 多工運算式的求值（條件 → 分支） |
+| theorem | `beq_ofNat_iff` | 地址位址比對：`a == ofNat k` 當且僅當 `a.toNat = k`（k < 2^aw） |
+| theorem | `memRdChain_eval` | 讀出鏈的求值：地址 a（< k 個字）時取字 a 的內容 |
+| theorem | `mName_ne_rdata` | 字暫存器名稱不為 `rdata` |
+| def | `memRegsRTL` | 小深度記憶體的暫存器陣列 RTL（2^aw 個字，寬度 dw） |
+| theorem | `memRegsRTL_refine` | 精化定理（roadmap §2.8 Q1）：狀態對應語義內容 `ms` 時，單步 RTL 的 `rdata` == `memRead ms a`， 且下一狀態的字 i == 寫入後內容（僅在 we 時寫入） |
+| def | `memRegs4x8` | 具體實例：4 字 × 8 bit |
 
 ## `LeanEDA.HLS.MemSim`
 
@@ -326,6 +424,33 @@
 | structure | `ResourceReport` | IR 層資源報告：暫存器位元數、組合賦值數、埠數 |
 | def | `resourceReport` | 統計模組資源（不含子模組；層級設計先 flatten） |
 
+## `LeanEDA.HLS.PipeFill`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `stageOf` | 輸入項目轉為級暫存器 |
+| theorem | `pipeNStep_take` | 單步閉式：新級 ++ 舊級去掉最末（長度保持） |
+| theorem | `pipeNFold_eq` | 串流閉式：餵入 ins 後，管線內容 = 最近的輸入（新者在前）接上舊內容，截為 N 級 |
+| theorem | `pipeN_stream` | 串流形式（§3.5）：餵入至少 N 筆後，各級內容恰為最近 N 筆輸入（新者在前） |
+| theorem | `pipeN_fill` | 參數化填充定理（§3.5）：全空（或任意）N 級管線，餵入至少 N 筆皆 valid 的輸入後，全部 N 級皆 valid |
+| theorem | `pipeN_delay` | 串流式 N 級延遲定理（roadmap §3.2）：餵入 L ≥ N 筆後，末級內容 == 第 L-N 筆輸入（即延遲 N 拍） |
+
+## `LeanEDA.HLS.PipeRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `pvName` | 第 j 級的 valid / data 暫存器名稱 |
+| def | `pvReg` | 第 j 級的 valid 暫存器 |
+| def | `pdReg` | 第 j 級的 data 暫存器 |
+| def | `pipeNRTL` | n 級無背壓管線的 RTL（n ≥ 1） |
+| def | `PipeRel` | 狀態對應：第 j 級的暫存器 == `ss.getD j`（取值以 valid / data 表示） |
+| theorem | `pvName_ne_outd` | 最末級輸出名稱不與暫存器衝突（out_d 同理） |
+| theorem | `getD_take_cons` | 條件索引：`((x :: ss).take n).getD j` 的閉式（j < n） |
+| theorem | `pipeNRTL_step` | 單步精化：RTL 單步後的狀態對應 `pipeNStep`；輸出為最末級（單步前） |
+| def | `pipeRun` | 餵入一串輸入（每拍先設定 in_valid / in_d，再單步） |
+| theorem | `pipeNRTL_fold` | 串流精化（roadmap §2.8 Q5）：RTL 餵入一串輸入後的狀態對應 `pipeNFold`（與參數化管線的語義一致） |
+| def | `pipe3RTL8` | 具體實例：3 級、8 bit |
+
 ## `LeanEDA.HLS.Printer`
 
 | 種類 | 宣告 | 說明 |
@@ -375,6 +500,8 @@
 | theorem | `asapAux_defining` | 定義式（歸納）：在 topoUnique 前提下，排程結果中每個節點的目標 cycle 恰等於 1 + max（其依賴在**最終**結果中的 cycle） |
 | theorem | `asap_valid` | ASAP 排程的依賴正確性（roadmap v1.3.1）：拓撲唯一的 DFG 經 `asap` 排程後， `validSchedule` 成立 |
 | def | `exDfg` | 範例 DFG：t1 = a + b；t2 = t1 + c（t1 為前置節點） |
+| theorem | `bindingOk_sound` | 偵測器正確性（ok ⇒ 無衝突）：`bindingOk = true` 時，同功能單元的不同節點必處於不同 cycle |
+| theorem | `bindingOk_complete` | 偵測器完備性（衝突 ⇒ 偵測到）：存在同單元、不同節點、同 cycle 的一對，則 `bindingOk = false` |
 
 ## `LeanEDA.HLS.Semantic`
 
@@ -387,6 +514,27 @@
 | def | `updateRegs` | 暫存器更新：各暫存器的 next 值一律由「進入本步前的 combSt」計算 （`acc` 僅累加寫入，不做讀取），即同週期讀寫不會看到其他暫存器的新值 （等同 Veryl 暫存器賦值語義） |
 | def | `stepClock` | 單步時鐘轉移（doc/hls/spec.md §7.2）：先組合階段，再時鐘邊緣階段 |
 | def | `runCycles` | 多步執行：對 reset 序列逐套用 `stepClock` |
+
+## `LeanEDA.HLS.SkidOrder`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `skidAbs` | Skid 的抽象佇列（主槽在前，側槽在後） |
+| def | `skidAccept` | 握手上的接受條件：valid 且 in_ready（in_ready = !skid.v，見 skidInReady） |
+| def | `skidPop` | 出列後的佇列：去掉本拍輸出（至多一個，即抽象的頭） |
+| theorem | `skid_order_step` | 單步順序定理：skid 的抽象佇列 == 出列後 ++ 被接受的輸入（接受 = valid ∧ in_ready） |
+| theorem | `skid_inv_step` | 不變式保持：skid 有效則主槽有效 |
+| theorem | `skid_inReady_no_comb_path` | 無組合路徑：in_ready 只依賴 skid 暫存器的 valid 位（不依賴 out_ready 或 in_valid） |
+
+## `LeanEDA.HLS.SkidRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `skIvE` | 閘控後的接受 iv = in_valid ∧ ¬sv（非 mux） |
+| def | `skFireE` | 出列 fire = mv ∧ out_ready |
+| def | `skidRtl` | skid buffer 的 RTL（寬度 w） |
+| theorem | `comb_skid` | 組合階段的存在性與保持（輸出只寫 in_ready / out_valid / out_d） |
+| theorem | `skidRtl_refine` | 精化定理（roadmap §2.8 Q8 的組成元件）：RTL 單步的四個暫存器 == `skidStep` 的對應欄位 |
 
 ## `LeanEDA.HLS.Sva`
 
@@ -404,6 +552,7 @@
 | 種類 | 宣告 | 說明 |
 |---|---|---|
 | def | `enumL` | 帶索引的串列（List.enum 於此版本不可用） |
+| def | `stimRaw` | 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w） |
 | def | `stimVal` | 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w） |
 | def | `hexStr` | 十六進位字串（無前綴） |
 | def | `valOf` | 訊號值（無定義視為 0） |

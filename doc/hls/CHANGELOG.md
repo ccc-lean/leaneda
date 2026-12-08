@@ -44,6 +44,22 @@
 - `LeanEDA/HLS/CompOrder.lean`：組成資料路徑（FIFO4 → skid，握手耦合）的抽象順序保持定理 `comp_order`。RTL 層的組成未完成（見 roadmap §2.8 Q8）。
 - `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
 
+## [v1.4.8] — 1.x 路線圖的收尾（逐項對帳）
+
+### 新增
+- `Loop.lean`：`loopBodyRTL`（body 為任意 CombExpr）與 `loopBodyRTL_refine`；`loopAccRTL_regs_eq`（累加器為其特例）。
+- `Schedule.lean`：`bindingOk_sound`（ok ⇒ 無衝突）、`bindingOk_complete`（衝突 ⇒ 偵測）。
+- `PipeFill.lean`：`pipeN_delay`（串流式 N 級延遲）。
+- `Sva.lean`：重置斷言 `rst |=> !valid`。
+
+### 跳過（明確延後，理由見 roadmap1.x）
+- 綁定的共用 pass（多運算共用一個功能單元的 RTL）；通用深度 FIFO 的 RTL；排程→單週期 RtlModule（由流水化降階取代）；
+  組成資料路徑的 RTL（多實例層級保持未證）；LEC 抽查與綜合報告 JSON；IR 構建語法糖。
+- v2.0 範圍（不在 1.x）：memRead 併入 CombExpr、SigId 改 Nat、多時鐘域／CDC、非同步 reset、浮點/定點、新前端 DSL、平行排程器。
+
+### 文件
+- roadmap1.x.md：所有未勾選項目皆已標明「完成」「部分完成（含跳過範圍）」或「跳過／v2.0 延後」與理由。
+
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
 
 ### 新增

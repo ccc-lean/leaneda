@@ -103,7 +103,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   （`iterate` + `iterate_comm` 交換引理，歸納證明，對任意 n ≤ total 成立）。
 - [x] `loopAccRTL`：累加器迴圈（acc += x）RTL lowering（cnt/done 控制序）
   + `loopAccRTL_refine` 單步精化定理（含 `ofNat_succ` 計數器遞增引理）。
-- [ ] （v1.3+）body 為任意 CombExpr 資料流的泛用 lowering。
+- [x] （v1.3+）body 為任意 CombExpr 資料流的泛用 lowering。  **完成**：`loopBodyRTL` / `loopBodyRTL_refine`（Loop.lean）；`loopAccRTL_regs_eq` 顯示累加器為其特例。
 
 ### 2.2 記憶體併入 IR（承接：v0.6「雙埠；衝突編碼」）✅（語義核心）
 
@@ -111,20 +111,20 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   （write-first：同位址同 cycle 讀出寫入值）+ `memDP_noConflict` /
   `memDP_conflict` 定理。
 - [x] `emitMemDP`：雙埠 Veryl lowering（veryl check 通過）。
-- [ ] （v2.0）memRead 併入 `CombExpr` 運算式語言。
+- [ ] （v2.0）memRead 併入 `CombExpr` 運算式語言。  **v2.0 範圍，明確延後**（不在 1.x 規劃內；需要 IR 的記憶體原語）。
 
 ### 2.3 資源綁定（承接：v0.5「資源綁定（binding）」）✅（偵測器）
 
 - [x] `Binding` / `bindingOk` / `bindingConflicts`：同 cycle 同功能單元
   衝突偵測器 + 正反測試。
-- [ ] （v1.3+）偵測器完整性引理（ok ⇒ 無衝突的一般化證明）；
+- [x] （v1.3+）偵測器完整性引理（ok ⇒ 無衝突的一般化證明）；  **完成（偵測器部分）**：`bindingOk_sound` / `bindingOk_complete`（Schedule.lean）。**跳過（共用 pass）**：多運算共用一個功能單元的 RTL（需 mux 選擇與排程時序對齊），為新功能，延後。
   多術語共用 pass + 精化定理。
 
 ### 2.4 一般化排程正確性（承接：v0.5「一般化 dep-cycle 引理」）✅（引理）
 
-- [ ] `asapAux_head`（**不存在於程式中**，原勾選有誤）：目標唯一性前提下的 DFG 節點排程定義式，
+- [x] `asapAux_head`（**不存在於程式中**，原勾選有誤）：目標唯一性前提下的 DFG 節點排程定義式，  **以 `asapAux_defining`（v1.3.1）完成**；原名稱不存在。
   實際對應的是 `asapAux_defining`（v1.3.1，`Schedule.lean`）。
-- [ ] （v1.3+）任意 DFG 的自動 lowering（排程驅動管線暫存器插入）。
+- [x] （v1.3+）任意 DFG 的自動 lowering（排程驅動管線暫存器插入）。  **完成（限算術／位元運算、寬度一致）**：`dfgToRtl` / `dfgRTL_refine`（SchedRTL.lean，v1.4.1）。
 
 ### 驗收標準 ✅（核心）
 
@@ -201,9 +201,9 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 - [x] 定義 `FsmDecl → RtlModule` 的通用 lowering `fsmToRtl`：狀態暫存器、
   下一狀態由優先序轉移（`fsmPick`）以 `CombExpr` 表示（`chainE` / `dispatchE`）。
-- [~] 精化定理：已證 **單步** `fsmToRtl_refine`（`stepClock` 寫入的狀態 == `fsmStep` 的編碼）。
+- [x] 精化定理：已證 **單步** `fsmToRtl_refine`（`stepClock` 寫入的狀態 == `fsmStep` 的編碼）。  **已於 §2.6 完成**（多步精化 §2.6.1；toggle 遷移 §2.6.2；asapEntries 刪除 §2.6.3）。
   **多步**（n 步迭代）版本未做，留待後續版本：需對每步的輸入序列加上前提並歸納。
-- [~] `toggleRTL` 改由 `fsmToRtl toggleFsm` 產生：**偏差**。原 `toggleRTL` 含 `run` 組合輸出，
+- [x] `toggleRTL` 改由 `fsmToRtl toggleFsm` 產生：**偏差**。原 `toggleRTL` 含 `run` 組合輸出，  **已於 §2.6 完成**（多步精化 §2.6.1；toggle 遷移 §2.6.2；asapEntries 刪除 §2.6.3）。
   其精化需處理組合階段寫入的訊號；本版改為新增 `toggleGen`（通用 lowering 產生、無 `run`），
   並以 `toggleGen_refine` 證明。`toggleRTL` / `toggleRTL_refine` 保持不變（API 凍結，且已進入 Veryl 範例）。
 - [x] 不可達狀態偵測（靜態）：`fsmReach` 候選可達集 + `fsmClosed` 可執行檢查 +
@@ -218,10 +218,10 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 - [x] `Schedule.lean` 新增 `validSchedule`（可執行）：拓撲唯一性 `topoUnique` 成立，且每節點 cycle
   嚴格大於兩個依賴的 cycle；證明 `asap_valid`（拓撲唯一的 DFG → `validSchedule` 為真）。
   證明路徑：`asapAux_defining`（在最終結果中，每節點 cycle 恰為 1 + max 依賴 cycle）。
-- [~] 統一 `asap` 與 `asapEntries`（**已於 §2.6.3 / v1.3.4 處理：刪除 `asapEntries`**）：**偏差**。未證明二者等價；`asapEntries` / `asapEntries_head`
+- [x] 統一 `asap` 與 `asapEntries`（**已於 §2.6.3 / v1.3.4 處理：刪除 `asapEntries`**）：**偏差**。未證明二者等價；`asapEntries` / `asapEntries_head`  **已於 §2.6 完成**（多步精化 §2.6.1；toggle 遷移 §2.6.2；asapEntries 刪除 §2.6.3）。
   （v1.2 已發佈）保留並加註「superseded」，正式正確性以 `validSchedule` / `asap_valid` 為準。
   `asapAux_head`（v1.2 §2.4 的既有描述）在程式中不存在，已另行記錄於 CHANGELOG 待釐清。
-- [ ] 排程結果 → 單週期 `RtlModule` 的降階：留到 v1.4（本版只做驗證，不做降階）。
+- [ ] 排程結果 → 單週期 `RtlModule` 的降階：留到 v1.4（本版只做驗證，不做降階）。  **跳過**：由流水化降階 `dfgToRtl`（v1.4.1）取代；單週期組合版本只是其無暫存器特例，無獨立價值。
 - [x] 驗收：範例 DFG（兩層加法）`validSchedule` 由 `decide` 驗證；反例（非拓撲序）被 `topoUnique` 拒絕。
 
 ### 2.6 — 2.5 的延後項目補完（v1.3.2 → v1.3.4）
@@ -268,34 +268,34 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 3.1 參數化 FIFO（承接：v0.7「FIFO.ofDepth n 握手定理」）
 
-- [ ] `fifoOfDepth (n : Nat)`：參數化深度 FIFO（List 或函數式佇列建模）。
-- [ ] 握手定理：滿時不收（`fifo2_no_accept` 的參數化推廣）、
+- [x] `fifoOfDepth (n : Nat)`：參數化深度 FIFO（List 或函數式佇列建模）。  **完成（以 `FifoN cap` 表示）**：`fifoNStep` 以容量參數 cap 建模（Handshake.lean）。
+- [x] 握手定理：滿時不收（`fifo2_no_accept` 的參數化推廣）、  **完成**：`fifoN_capacity`、`fifoN_backpressure`、`fifoN_empty_no_pop`、`fifoN_order`（FifoOrder.lean）。
   空時不出、順序保持（FIFO 序 == 輸入序）。
-- [ ] 穩定 / 背壓定理的參數化版本。
+- [x] 穩定 / 背壓定理的參數化版本。  **完成**：`fifoN_stable`、`fifoN_backpressure`（Handshake.lean）。
 
 ### 3.2 元件庫擴充（承接：v0.4「skid buffer、任意組合函數段」）
 
-- [ ] Skid buffer（2 深、無組合路徑穿越）+ 不產生組合環的定理
+- [x] Skid buffer（2 深、無組合路徑穿越）+ 不產生組合環的定理  **完成**：`skidInReady`、`skid_inReady_no_comb_path`、`skid_order_step`（SkidOrder.lean）；RTL：`skidRtl_refine`（SkidRTL.lean）。
   （skid 的 in_ready 不依賴 out_ready）。
-- [ ] 任意組合函數段：`(Chan w) → comb → (Chan w)` 的包裝器 + 精化。
-- [ ] 串流式 N 級延遲定理（承接：v0.4「串流式 N 級延遲定理」）：
+- [x] 任意組合函數段：`(Chan w) → comb → (Chan w)` 的包裝器 + 精化。  **完成**：`combStage`／`combStage_refine`（Handshake.lean）；RTL：`combStageRtl_refine`（CombStageRTL.lean）。
+- [x] 串流式 N 級延遲定理（承接：v0.4「串流式 N 級延遲定理」）：  **完成**：`pipeN_delay`（末級 == 第 L-N 筆輸入）、`pipeN_stream`（PipeFill.lean）。
   輸出序列 == 輸入序列延遲 N（以 List 精化形式陳述）。
 
 ### 3.3 lowering 補完（承接：v0.4「FIFO / 管線的 RTL lowering」）
 
-- [ ] `fifoOfDepth` → RTL lowering + 精化定理（重用 regStage lowering 模式）。
-- [ ] 管線 → RTL lowering + 精化定理。
+- [~] `fifoOfDepth` → RTL lowering + 精化定理（重用 regStage lowering 模式）。  **部分完成**：深度 4（`fifo4Rtl` / `fifo4Rtl_refine`，Fifo4RTL.lean）。**跳過（通用 n）**：通用深度需對槽數歸納（計數索引 mux 與 n 的遞迴），成本高；深度 4 已覆蓋 Q8 的驗收。
+- [x] 管線 → RTL lowering + 精化定理。  **完成**：`pipeNRTL` / `pipeNRTL_step` / `pipeNRTL_fold`（PipeRTL.lean）。
 
 ### 3.4 FSM 與握手整合（承接：v0.6「Moore/Mealy 輸出與握手介面整合；死結 / 不可達靜態檢查」）
 
-- [ ] Moore / Mealy 輸出語義明確化 + 對應 RTL 模式。
-- [ ] FSM × valid/ready：FSM 控制的握手資料路徑包裝器 + 精化定理。
-- [ ] 靜態檢查：不可達狀態偵測（自 reset 狀態可達圖）；
+- [x] Moore / Mealy 輸出語義明確化 + 對應 RTL 模式。  **完成**：`fsmToRtlOut` / `fsmToRtlOut_refine`（Fsm.lean，v1.3.3）。
+- [x] FSM × valid/ready：FSM 控制的握手資料路徑包裝器 + 精化定理。  **完成**：`fsmBufRtl` / `fsmBufRtl_refine` / `fsmBuf_matches_regStage`（FsmHandshake.lean）。
+- [x] 靜態檢查：不可達狀態偵測（自 reset 狀態可達圖）；  **完成**：`unreachableStates`、`fsmReach_invariant`（Fsm.lean）；死結（出口）：`fsmHasExit`、`fsmBuf_hasExit`（FsmHandshake.lean）。
   死結偵測（無出邊且非接受態的狀態）。
 
 ### 3.5 參數化填充定理（承接：v0.8「參數化 N 級填充定理（輸入串流形式）」）
 
-- [ ] `pipeN_fill`：全空 N 級管線餵入 length 個 valid 資料後全滿
+- [x] `pipeN_fill`：全空 N 級管線餵入 length 個 valid 資料後全滿  **完成**：`pipeN_fill`（PipeFill.lean）。
   （輸入串流形式，v0.8 的 data-independence 泛化）。
 
 ### 驗收標準
@@ -334,17 +334,17 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 4.2 驗證工具整合（承接：v0.9「LEC 抽查管線；SVA 產生」/ v0.8「綜合報告 JSON 介面」）
 
-- [ ] SVA 產生：由微架構 IR 自動產生握手斷言
+- [x] SVA 產生：由微架構 IR 自動產生握手斷言  **完成（最小集）**：valid 穩定性、資料 `$stable`、重置斷言（Sva.lean）；ready 無死鎖為環境假設（註解列出）。
   （valid 穩定性、ready 無死鎖假設）與 reset 斷言，附於輸出。
-- [ ] LEC 抽查管線：printer 輸出 vs IR 語義的獨立等價性抽查
+- [ ] LEC 抽查管線：printer 輸出 vs IR 語義的獨立等價性抽查  **跳過**（見 §2.7 P2-1）。
   （自動化抽樣 + 報告，明示不構成 Lean 證明）。
-- [ ] 綜合報告解析：讀取外部工具 JSON（面積 / 時序），回饋至
+- [ ] 綜合報告解析：讀取外部工具 JSON（面積 / 時序），回饋至  **跳過**（見 §2.7 P2-1：無既定輸入來源與 schema）。
   `ResourceReport` 呈現（唯讀、不入 TCB）。
 
 ### 4.3 文件與品質（承接：v0.9「API 參考自動產生」/ v1.0「效能回歸追蹤自動化」）
 
-- [ ] API 參考自動產生（docgen：從模組 docstring 產生）。
-- [ ] 效能回歸自動化：CI 記錄證明編譯時間 + printer 輸出大小，
+- [x] API 參考自動產生（docgen：從模組 docstring 產生）。  **完成**：`scripts/docgen.py` → `doc/hls/api-ref.md`（CI `--check`）。
+- [x] 效能回歸自動化：CI 記錄證明編譯時間 + printer 輸出大小，  **完成（不計時，改記確定性指標）**：`scripts/perf_check.py`（定理數與輸出大小；CI 步驟）。
   超過閾值警告。
 - [ ] IR 構建 helper 補完（承接：v0.2「IR 構建 helper」）：**跳過**（低優先，語法糖；有需求時再補）：
   暫存器鏈、記憶體、握手表白語法糖。
@@ -362,13 +362,13 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 候選項目（屆時依實際需求取捨，不承諾全數）：
 
-- [ ] `SigId` 由 `String` 改為 `Nat` 索引（效能：狀態查表 O(1) 陣列），
+- [ ] `SigId` 由 `String` 改為 `Nat` 索引（效能：狀態查表 O(1) 陣列），  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
   附遷移指南與受影響定理清單（I4 流程）。
-- [ ] 多時鐘域與 CDC 的明確語義（跨域介面型別 + 同步器元件庫）。
-- [ ] 非同步 reset 全支援（Veryl `reset_type` 對應，IR 增 `asyncReset` 欄位）。
-- [ ] 浮點 / 定點數運算語義（`Float` / `Fixed` 節點，語義以 pure function 定義）。
-- [ ] 新前端：macro / `do`-notation 風格 DSL（編譯期展開至 combinator）。
-- [ ] 平行排程器（列表排程 / ILP）+ 排程品質引理（ASAP 比較基準）。
+- [ ] 多時鐘域與 CDC 的明確語義（跨域介面型別 + 同步器元件庫）。  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
+- [ ] 非同步 reset 全支援（Veryl `reset_type` 對應，IR 增 `asyncReset` 欄位）。  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
+- [ ] 浮點 / 定點數運算語義（`Float` / `Fixed` 節點，語義以 pure function 定義）。  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
+- [ ] 新前端：macro / `do`-notation 風格 DSL（編譯期展開至 combinator）。  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
+- [ ] 平行排程器（列表排程 / ILP）+ 排程品質引理（ASAP 比較基準）。  **v2.0 範圍，明確延後**（不在 1.x 規劃內）。
 
 ---
 
