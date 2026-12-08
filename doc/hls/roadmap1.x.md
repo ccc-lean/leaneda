@@ -145,26 +145,26 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.5.1 v1.2.1 — 編譯修補與誠實命名
 
-- [ ] `Handshake.lean` 修到可編譯（`fifoN_capacity`、`fifoN_stable`、`skid_stable`
+- [x] `Handshake.lean` 修到可編譯（`fifoN_capacity`、`fifoN_stable`、`skid_stable`
   等目前 `simp` / `omega` 失敗的證明重寫）。
-- [ ] 移除除錯用的 `trace_state`。
-- [ ] `fsmNoDeadlock` 更名為 `fsmHasExit`，docstring 明載：它是語法檢查
+- [x] 移除除錯用的 `trace_state`。
+- [x] `fsmNoDeadlock` 更名為 `fsmHasExit`，docstring 明載：它是語法檢查
   （每狀態至少有一條指向他狀態的轉移），**不是**活性證明（未考慮 guard 恆假）。
-- [ ] `LeanEDA.lean` 的 `Handshake` import 與本版一併提交。
-- [ ] `spec.md` 與實作對齊：補上 `mul` / 移位運算、補上已實作模組的套件樹；
+- [x] `LeanEDA.lean` 的 `Handshake` import 與本版一併提交。
+- [x] `spec.md` 與實作對齊：補上 `mul` / 移位運算、補上已實作模組的套件樹；
   「規劃中」的 scheduling / microarch 段落標註實作狀態。
-- [ ] 驗收：`lake build` 全綠；`lake build LeanEDA.HLS.Handshake` 無 error。
+- [x] 驗收：`lake build` 全綠；`lake build LeanEDA.HLS.Handshake` 無 error。
 
 ### 2.5.2 v1.2.2 — reset 與 mux 語義誠實化
 
-- [ ] `syncReset = false` 目前被 `stepClock` 與 `Printer` 同時忽略。
+- [x] `syncReset = false` 目前被 `stepClock` 與 `Printer` 同時忽略。
   本版改為：`checkModule` 新增 `WFError.unsupportedReset`，`syncReset = false` 直接拒絕，
   直到 v2.0 才支援非同步 reset（不再靜默產出與語義不符的 RTL）。
-- [ ] `Memory.emitMemSP` / `emitMemDP` 宣告了 `rst` 卻未使用：刪除該埠，
+- [x] `Memory.emitMemSP` / `emitMemDP` 宣告了 `rst` 卻未使用：刪除該埠，
   或在 RTL 中實際使用並補測試（二擇一，於 PR 說明）。
-- [ ] mux 出現在 mux 條件式中：`muxPositionOk` 與 `exprToVeryl` 行為不一致
+- [x] mux 出現在 mux 條件式中：`muxPositionOk` 與 `exprToVeryl` 行為不一致
   （目前會輸出 `"<nested-mux>"`）。本版統一為：WF 拒絕此形狀，並補反例測試。
-- [ ] 驗收：上述三點各有一條 `WFError` 或測試覆蓋；`checkModule` 對既有範例仍通過。
+- [x] 驗收：上述三點各有一條 `WFError` 或測試覆蓋；`checkModule` 對既有範例仍通過。
 
 ### 2.5.3 v1.3.0 — 通用 FSM lowering（統一 lowering 的第一塊）
 

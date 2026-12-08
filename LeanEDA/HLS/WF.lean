@@ -22,6 +22,8 @@ inductive WFError where
   /-- mux 出現在運算式位置（bin / zext / trunc 的運算元內）；
       Veryl 0.23 的 if 是敘述而非運算式，printer 無法內聯展開。 -/
   | nestedMux
+  /-- `syncReset = false`：非同步 reset 尚未支援（v2.0 前）；拒絕而非靜默忽略。 -/
+  | unsupportedReset
   deriving DecidableEq, Repr
 
 /-- 運算式內完全不含 mux。 -/
@@ -37,11 +39,13 @@ def muxFree : CombExpr → Bool
 mux 位置規則：mux 只能出現在「賦值 RHS 頂層」位置——
 允許 mux 巢狀於 mux 分支（printer 以 if-else 敘述遞迴展開），
 但禁止出現在 `bin` / `zext` / `trunc` 的運算元內（運算式位置）。
+mux 的**條件式**也必須不含 mux（printer 以運算式輸出 if 條件；v1.2.2 修補：
+先前 `muxPositionOk` 允許條件式含 mux，會導致輸出 `<nested-mux>`）。
 -/
 def muxPositionOk : CombExpr → Bool
   | .const _ _ => true
   | .sig _     => true
-  | .mux c t f => muxPositionOk c && muxPositionOk t && muxPositionOk f
+  | .mux c t f => muxFree c && muxPositionOk t && muxPositionOk f
   | .bin _ l r => muxFree l && muxFree r
   | .zext e _  => muxFree e
   | .trunc e _ => muxFree e
@@ -97,8 +101,10 @@ def regWidthOk (env : WidthEnv) (r : RegDecl) : Bool :=
    組合目標不得為輸入埠（輸出埠由組合驅動是合法模式）。
 2. 組合邏輯為拓撲序（DAG），且所有讀取訊號已定義。
 3. 位寬環境可建構，且各暫存器位寬一致。
+4. `syncReset` 必須為 true（非同步 reset 於 v2.0 前拒絕）。
 -/
 def checkModule (m : RtlModule) : Option WFError :=
+  if !m.syncReset then some .unsupportedReset else
   match firstDup (m.ports.map (·.name)) with
   | some id => some (.nameConflict id)
   | none =>

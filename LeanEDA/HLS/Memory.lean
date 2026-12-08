@@ -38,7 +38,7 @@ theorem memWrite_ne {aw dw : Nat} (m : MemContents aw dw) (addr : BitVec aw) (d 
 /-- 單埠同步記憶體的 Veryl lowering（`always_ff (clk)` 無 reset，記憶體陣列）。 -/
 def emitMemSP (aw dw : Nat) (depth : Nat) (name : String) : String :=
   let ports :=
-    "    clk: input clock,\n    rst: input reset,\n"
+    "    clk: input clock,\n"
       ++ s!"    addr: input logic<{aw}>,\n    wdata: input logic<{dw}>,\n"
       ++ "    we: input logic,\n    rdata: output logic<" ++ s!"{dw}" ++ ">"
   let body :=
@@ -84,7 +84,7 @@ write-first 衝突語義（讀位址 == 寫位址且 we 時讀出寫入值）。
 -/
 def emitMemDP (aw dw : Nat) (depth : Nat) (name : String) : String :=
   let ports :=
-    "    clk: input clock,\n    rst: input reset,\n"
+    "    clk: input clock,\n"
       ++ s!"    waddr: input logic<{aw}>,\n    wdata: input logic<{dw}>,\n"
       ++ "    we: input logic,\n"
       ++ s!"    raddr: input logic<{aw}>,\n    rdata: output logic<{dw}>"

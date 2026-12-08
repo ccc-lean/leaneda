@@ -59,6 +59,25 @@ def badTarget : RtlModule where
 
 example : checkModule badTarget = some (.nameConflict "en") := by rfl
 
+/-- 負向 6（v1.2.2）：mux 條件式含 mux（先前漏檢，會輸出 `<nested-mux>`）。 -/
+def badMuxCond : RtlModule where
+  name := "bad_mux_cond"
+  ports := [ { name := "x", width := 1, dir := .input },
+             { name := "y", width := 1, dir := .input },
+             { name := "z", width := 8, dir := .input },
+             { name := "o", width := 8, dir := .output } ]
+  combLogic := [ { target := "o",
+                   expr := .mux (.mux (.sig "x") (.sig "y") (.sig "x")) (.sig "z") (.sig "z") } ]
+
+example : checkModule badMuxCond = some .nestedMux := by rfl
+
+/-- 負向 7（v1.2.2）：非同步 reset 尚未支援，拒絕。 -/
+def badAsyncReset : RtlModule where
+  name := "bad_async_reset"
+  syncReset := false
+
+example : checkModule badAsyncReset = some .unsupportedReset := by rfl
+
 /-- 良構是輸出的前置條件：不良構模組 emitVeryl = none。 -/
 example : emitVeryl badLoop = none := by rfl
 

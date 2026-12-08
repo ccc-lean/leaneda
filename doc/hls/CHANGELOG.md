@@ -2,6 +2,16 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.2.2] — reset 與 mux 語義誠實化
+
+### 新增
+- `WFError.unsupportedReset`：`syncReset = false` 由 `checkModule` 拒絕（非同步 reset 待 v2.0）。
+- 負向測試：`badMuxCond`（mux 條件含 mux → `nestedMux`）、`badAsyncReset`。
+
+### 修正
+- `muxPositionOk`：mux 條件式必須不含 mux（先前漏檢，printer 會輸出 `<nested-mux>`）。
+- `Memory.emitMemSP` / `emitMemDP`：移除未使用的 `rst` 埠（**輸出行為變更**；全 repo 無呼叫點）。
+
 ## [v1.2.1] — 編譯修補與誠實命名
 
 ### 新增
