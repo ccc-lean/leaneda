@@ -147,7 +147,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | Q4 §3.5 pipeN_fill | 全空 N 級管線餵入 n 個 valid 資料後全滿（輸入串流形式）；`pipeNFold` 上的定理 | 完成（`PipeFill.lean`：`pipeNStep_take`（單步閉式）、`pipeNFold_eq`（串流閉式）、`pipeN_stream`、`pipeN_fill`：餵入至少 N 筆 valid 後全級 valid） |
 | Q5 §3.3 管線 RTL 降階 | `pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_refine` 對應 `pipeNFold` | 完成（`PipeRTL.lean`：`pipeNRTL n w`（n 級暫存器鏈）、`pipeNRTL_step`（單步對應 `pipeNStep`）、`pipeNRTL_fold`（串流對應 `pipeNFold`）；Registry `pipe_n3`，cosim 通過） |
 | Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 部分完成：深度 4 的 `fifo4Rtl w`（`Fifo4RTL.lean`，槽位表示、非 mux 運算）與精化 `fifo4Rtl_refine`（對應 `fifoNStep 4`，對所有佇列形狀與控制輸入）；Registry `fifo4`，cosim 通過（滿與停頓皆有覆蓋）。**跳過**：通用深度 `fifoNRTL n w`——需要對槽位數的歸納（計數索引的 mux 與 n 的遞迴），成本與 Q1+Q5 相當，且 Q8 所需的深度 4 已完整覆蓋。 |
-| Q7 §3.4 FSM × 握手 | FSM 控制的握手資料路徑包裝器與精化；死結靜態檢查（無出邊且非接受態）擴充 `fsmHasExit` 的使用 | 待辦 |
+| Q7 §3.4 FSM × 握手 | FSM 控制的握手資料路徑包裝器與精化；死結靜態檢查（無出邊且非接受態）擴充 `fsmHasExit` 的使用 | 完成（`FsmHandshake.lean`：`fsmBuf`（空／滿兩狀態）、`fsmBufRtl`（狀態暫存器以通用 FSM lowering 的 `dispatchE` 產生）、`fsmBufRtl_refine`、`fsmBuf_matches_regStage`（與 `regStageStep` 一致）；靜態：`fsmBuf_hasExit`、`fsmBuf_no_unreachable`、`fsmBuf_closed`。Registry `fsm_buf`，cosim/SVA 通過） |
 | Q8 驗收 | `FIFO.ofDepth 4` + skid + combStage 組成的小資料路徑：定理 + lowering 精化 + `veryl check` | 待辦（依 Q2–Q7） |
 
 ## 2.7 — 重新排序（v1.4 之後，2027-01）
