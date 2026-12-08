@@ -14,6 +14,17 @@
 - `scripts/cosim.sh`：在 `build/sim/veryl` 複本內執行 `veryl build`，不再改寫已追蹤的 `build/veryl/*.sv`（P1-2）。
 - `.gitignore`：忽略 `build/sim/veryl/`。
 
+## [v1.4.6] — API 參考與效能回歸追蹤（§2.7 P2-2）
+
+### 新增
+- `scripts/docgen.py` → `doc/hls/api-ref.md`：從 docstring 自動產生 API 參考（CI：`--check`）。
+- `scripts/perf_check.py` 與 `doc/hls/perf-baseline.json`：證明面積（定理數、行數）與 Veryl 輸出大小的回歸追蹤；
+  輸出大小成長 >20% 或定理數減少即失敗。CI 步驟已加入（`.github/workflows/ci.yml`）。
+
+### 跳過
+- §4.2 LEC 抽查：需要與 IR 獨立的第二 netlist，IR 本身不是 netlist；以 cosim（v1.4.2）的抽樣等價檢查代替。
+- §4.2 綜合報告 JSON：沒有既定輸入來源與 schema，無法驗收。
+
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
 
 ### 新增

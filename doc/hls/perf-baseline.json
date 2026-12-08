@@ -1,0 +1,143 @@
+{
+  "proofs": {
+    "LeanEDA/HLS/Basic.lean": {
+      "theorems": 0,
+      "lines": 96
+    },
+    "LeanEDA/HLS/DSL.lean": {
+      "theorems": 2,
+      "lines": 99
+    },
+    "LeanEDA/HLS/Examples/Alu.lean": {
+      "theorems": 1,
+      "lines": 71
+    },
+    "LeanEDA/HLS/Examples/Counter.lean": {
+      "theorems": 5,
+      "lines": 109
+    },
+    "LeanEDA/HLS/Examples/Fir.lean": {
+      "theorems": 2,
+      "lines": 147
+    },
+    "LeanEDA/HLS/Examples/Hierarchy.lean": {
+      "theorems": 7,
+      "lines": 191
+    },
+    "LeanEDA/HLS/Examples/LeanCipher.lean": {
+      "theorems": 3,
+      "lines": 92
+    },
+    "LeanEDA/HLS/Examples/Registry.lean": {
+      "theorems": 0,
+      "lines": 84
+    },
+    "LeanEDA/HLS/Examples/Scheduled.lean": {
+      "theorems": 1,
+      "lines": 88
+    },
+    "LeanEDA/HLS/Examples/ShiftReg.lean": {
+      "theorems": 2,
+      "lines": 42
+    },
+    "LeanEDA/HLS/Examples/WFTests.lean": {
+      "theorems": 0,
+      "lines": 84
+    },
+    "LeanEDA/HLS/Fifo2RTL.lean": {
+      "theorems": 1,
+      "lines": 104
+    },
+    "LeanEDA/HLS/Fsm.lean": {
+      "theorems": 20,
+      "lines": 531
+    },
+    "LeanEDA/HLS/Handshake.lean": {
+      "theorems": 5,
+      "lines": 116
+    },
+    "LeanEDA/HLS/Hierarchy.lean": {
+      "theorems": 0,
+      "lines": 94
+    },
+    "LeanEDA/HLS/HierarchyCorr.lean": {
+      "theorems": 9,
+      "lines": 234
+    },
+    "LeanEDA/HLS/Loop.lean": {
+      "theorems": 5,
+      "lines": 158
+    },
+    "LeanEDA/HLS/MemSim.lean": {
+      "theorems": 0,
+      "lines": 76
+    },
+    "LeanEDA/HLS/Memory.lean": {
+      "theorems": 5,
+      "lines": 99
+    },
+    "LeanEDA/HLS/MicroArch.lean": {
+      "theorems": 9,
+      "lines": 222
+    },
+    "LeanEDA/HLS/Param.lean": {
+      "theorems": 6,
+      "lines": 124
+    },
+    "LeanEDA/HLS/Perf.lean": {
+      "theorems": 3,
+      "lines": 90
+    },
+    "LeanEDA/HLS/Printer.lean": {
+      "theorems": 0,
+      "lines": 139
+    },
+    "LeanEDA/HLS/SchedRTL.lean": {
+      "theorems": 13,
+      "lines": 470
+    },
+    "LeanEDA/HLS/Schedule.lean": {
+      "theorems": 6,
+      "lines": 225
+    },
+    "LeanEDA/HLS/Semantic.lean": {
+      "theorems": 0,
+      "lines": 100
+    },
+    "LeanEDA/HLS/Sva.lean": {
+      "theorems": 1,
+      "lines": 105
+    },
+    "LeanEDA/HLS/Vectors.lean": {
+      "theorems": 0,
+      "lines": 129
+    },
+    "LeanEDA/HLS/WF.lean": {
+      "theorems": 0,
+      "lines": 140
+    },
+    "LeanEDA/HLS/Width.lean": {
+      "theorems": 0,
+      "lines": 50
+    }
+  },
+  "veryl_bytes": {
+    "add_tree4_pipe": 684,
+    "adder_tree_sched": 373,
+    "alu8": 497,
+    "counter8": 415,
+    "counter8_top": 443,
+    "feistel_round": 260,
+    "fifo2": 2090,
+    "fir4": 369,
+    "fir4_sched": 990,
+    "loop_acc": 1121,
+    "mem_dp": 433,
+    "mem_sp": 309,
+    "reg_stage": 1112,
+    "ring_gen": 911,
+    "shiftreg2": 450,
+    "toggle_fsm": 746,
+    "toggle_gen": 682
+  }
+}

@@ -13,3 +13,11 @@ jobs:
         run: cargo install veryl --locked
       - name: Verify emitted Veryl (invariant I3)
         run: ./scripts/check_examples.sh
+      - name: API reference is up to date (§4.3)
+        run: python3 scripts/docgen.py --check
+      - name: Regression tracker (§4.3)
+        run: |
+          lake build leaneda
+          .lake/build/bin/leaneda emit
+          .lake/build/bin/leaneda mem
+          python3 scripts/perf_check.py

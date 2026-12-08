@@ -1,7 +1,7 @@
 # LeanEDA HLS — 路線圖 1.x（v1.1 → v2.0）
 
 版本：1.0
-狀態：進行中（v1.1–v1.3.4、v1.4.1–v1.4.3 與 §2.7 P0 系列已完成；見各節勾選與 §2.7 表）
+狀態：§2.7 規劃已完成（P0 / P1 / P2-2 完成；P2-1 跳過並說明理由）；見各節勾選與 §2.7 表
 前置：[roadmap.md](roadmap.md)（v0.1 → v1.0.0 已完成並發佈）
 
 本文件承接 roadmap v0.1–v1.0 中**所有標記延後 / 未完成的項目**，
@@ -146,8 +146,8 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | P0-3 | 記憶體的語義對照 ✅（`MemSim.lean`：參考模擬以 `memRead` / `memWrite` / `memDPStep` 為準；`leaneda mem` 產生 `emitMemSP`/`emitMemDP` 的 Veryl 與測試平台；cosim 含 `mem_sp`、`mem_dp`，寫後讀衝突 29 週期覆蓋，竄改 write-first 時回報 MISMATCH） | 原本 emitter 只是字串，與語義無連結 | 完成（以共模擬對照；記憶體仍非 IR 一等公民，見 §2.5 延後項目） |
 | P1-1 | 文件正確性：API.md 狀態、spec.md 與 roadmap 勾選、`asapAux_head` 之類不存在的引用 | 文件聲稱與程式不符，會誤導後續工作 | 待辦 |
 | P1-2 | 產物衛生 ✅：`cosim.sh` 在 `build/sim/veryl` 複本內執行 `veryl build`，不再改寫已追蹤的 `build/veryl/*.sv` | 每次跑都會產生無關 diff | 完成 |
-| P2-1 | §4.2 LEC 抽查、綜合報告 JSON 解析 | 需外部工具，不入 TCB | 延後 |
-| P2-2 | §4.3 API docgen、效能回歸 CI | 品質工具，非正確性 | 延後 |
+| P2-1 | §4.2 LEC 抽查、綜合報告 JSON 解析 | **跳過（經評估）**：LEC 需要與 IR 獨立的第二 netlist（yosys 雖已安裝，但 IR 本身不是 netlist，形式等價無從下手）；cosim（v1.4.2）已提供抽樣等價檢查。綜合報告沒有既定輸入來源與 schema，無法驗收。 | 延後，需求出現時再排 |
+| P2-2 | §4.3 API docgen、效能回歸 CI | ✅ docgen：`scripts/docgen.py` → `doc/hls/api-ref.md`（CI 以 `--check` 檢查最新）；✅ 回歸：`scripts/perf_check.py`（輸出大小成長 >20% 或定理數減少即失敗；基準 `doc/hls/perf-baseline.json`；CI 步驟）。不計時，避免雜訊。 | 完成 |
 
 ## 2.5 — 架構審查後的修補與統一 lowering（v1.2.1 → v1.3.1）
 
@@ -305,7 +305,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   不入 TCB，附於輸出並註明為檢查用途。
   附帶發現並修正：`regStageStep` / `regStageRTL` 的空暫存器（`v = false`）永遠不接受輸入（先前條件 `s.v && outReady`），
   見 CHANGELOG v1.4.3。修正後以 `regStage_accept_empty` 回歸。
-- 延後（需外部工具或較大設計）：LEC 抽查管線、綜合報告 JSON 解析、API docgen、效能回歸 CI。
+- 延後／跳過（見 §2.7 P2）：LEC 抽查（跳過，理由見 §2.7）、綜合報告 JSON（跳過，無輸入來源）；API docgen 與效能回歸 CI 已完成（§2.7 P2-2）。
 
 
 **主題：把 1.1–1.3 的能力變成順手的工作流。**

@@ -1,0 +1,437 @@
+# LeanEDA HLS — API 參考（自動產生）
+
+由 `scripts/docgen.py` 從 `LeanEDA/HLS/*.lean` 的 docstring 產生；請勿手動編輯。
+只列出有 docstring 的宣告；穩定性等級見 [API.md](API.md)。
+
+## `LeanEDA.HLS.Basic`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| abbrev | `SigId` | 訊號識別碼（v0.1 使用字串；未來可改為 Nat 索引） |
+| abbrev | `State` | 硬體狀態：訊號查表，未定義訊號為 `none`，使求值 total |
+| inductive | `BinOp` | 二元運算 |
+| inductive | `CombExpr` | 組合運算式：純函數運算，不碰時鐘邊緣 |
+| structure | `RegDecl` | 暫存器宣告：reset 值、下一值運算式、選用致能條件 |
+| structure | `CombAssign` | 組合賦值：`target = expr`，串列須為拓撲序（DAG） |
+| structure | `ModuleInst` | 子模組實例（roadmap v0.2） |
+| def | `setSig` | 狀態更新：`setSig st id v k` 在 `k = id` 時為 `some v`，否則沿用 `st k` |
+
+## `LeanEDA.HLS.DSL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `cst` | 常數（位寬由 `BitVec` 值推導） |
+| def | `var` | 具名訊號參考 |
+| def | `muxE` | 條件選擇（cond 須為 1 bit 運算式，如 `eqE` / `ultE` 的結果） |
+| def | `mulE` | 乘法（截斷語義：低位 w bit，見 `mul_sem`） |
+| def | `shlE` | 邏輯左移（位移量為運算式） |
+| def | `lshrE` | 邏輯右移（位移量為運算式） |
+| def | `eqE` | 相等比較（結果 1 bit，可作為 `muxE` 條件） |
+| def | `ultE` | 無號小於比較（結果 1 bit） |
+| def | `zextE` | 零擴充至 `nw` bit |
+| def | `truncE` | 截斷至 `nw` bit（數學語義：mod 2^nw） |
+| theorem | `trunc_sem` | `truncE` 的數學語義：截斷 == mod 2^nw |
+| theorem | `zext_sem` | `zextE` 的數學語義：零擴充不改變數值 |
+
+## `LeanEDA.HLS.Examples.Alu`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `aluSpec` | ALU 數學規格：op 00=add, 01=sub, 10=and, 11=or |
+| def | `alu8Y` | y = mux(op==0, a+b, mux(op==1, a-b, mux(op==2, a&b, a\|b)))，以 combinator 組出 |
+| def | `alu8` | ALU 模組（純組合，無暫存器） |
+
+## `LeanEDA.HLS.Examples.Counter`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `counter8` | 8-bit 帶致能遞增計數器 |
+| theorem | `counter8_reset_eq` | `stepClock counter8 st true` 的具體結果：cnt 歸零（reset 優先） |
+| theorem | `counter8_reset` | Reset 行為（doc/hls/spec.md §13 M1）：rst 一個週期後 cnt 必為 0#8 |
+| theorem | `counter8_step_inc_eq` | `stepClock counter8 st false`（en 致能）的具體結果：cnt 遞增 |
+| theorem | `counter8_step_inc` | 單步遞增行為（doc/hls/spec.md §13 M1） |
+| def | `runEnabled` | 連續致能 n 個週期的執行（不含 reset） |
+| theorem | `counter8_run_enabled` | 多步歸納（doc/hls/spec.md §13 M5）：致能 n 週期後 cnt = cur + ofNat 8 n |
+
+## `LeanEDA.HLS.Examples.Fir`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `fir4Spec` | 數學規格：y = c0·x0 + c1·x1 + c2·x2 + c3·x3 |
+| theorem | `fir4_refine` | 精化定理：IR 語義 == 數學規格（全輸入域，無需 case 分析） |
+| def | `fir4DFG` | FIR 資料流圖：4 乘法（cycle 1）→ 2 加法（cycle 2）→ 1 加法（cycle 3） |
+| def | `fir4Sched` | 依排程 lowering：cycle-1 乘積落暫存器，加法樹為組合輸出 |
+| theorem | `fir4Sched_refine` | 排程精化定理（兩步，常數輸入）： - 第 1 拍後：stage-1 乘積落暫存器（mᵢ_r = cᵢ·xᵢ），y 為舊暫存器值的組合； - 第 2 拍後：y == 資料流語義 fir4Spec |
+
+## `LeanEDA.HLS.Examples.Hierarchy`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `counter8Flat` | counter8 的扁平化結果（供對照） |
+| def | `counter8Top` | counter8Top：wrapper 模組，en / cnt_out 直接連到子模組同名埠 |
+| theorem | `counter8Top_sem` | 層級語義 == 扁平模組語義（扁平化結構相等的直接推論） |
+| theorem | `top2_sem` | 巢狀層級語義 == 扁平模組語義 |
+| def | `counter8TopUnconnected` | 負向 1：子模組輸入 `en` 未連線 → 扁平化後的 `u0_en` 未定義，必須被 checkModule 拒絕（精確錯誤見下） |
+| def | `counter8TopCollide` | 負向 2：父層已存在 `u0_cnt`（與子模組內部暫存器前綴化後同名）→ 名稱衝突必須被偵測 |
+| def | `u0inst` | counter8Top 的實例連線（與 counter8Top 相同） |
+| theorem | `counter8Top_flat_correct` | counter8Top 經 flattenModule 扁平化後，單步語義與子模組 counter8 完全對應 （扁平成功 ⟺ 子模組成功，且結果在重新命名下一致） |
+
+## `LeanEDA.HLS.Examples.LeanCipher`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `F` | 輪函數 F：模加 |
+| def | `roundP` | 一輪 Feistel：(L, R) ↦ (R, L XOR F(R, k)) |
+| def | `invRoundP` | 反輪：自逆構造 |
+| def | `encrypt2` | 兩輪加密：先 k1 後 k2 |
+| def | `decrypt2` | 兩輪解密：反序反輪（作用於密文 pair） |
+| theorem | `invRound_round` | 可逆性（單輪）：解密 ∘ 加密 = 恆等 |
+| theorem | `decrypt2_encrypt2` | 可逆性（兩輪）：decrypt2 ∘ encrypt2 = 恆等，對任意明文與金鑰成立 |
+| def | `feistelRound` | 一輪加密的組合資料路徑：nl = r；nr = l XOR (r + k) |
+| theorem | `feistelRTL_refine` | RTL 精化（定理鏈第 2 環）：`feistelRound` 的組合語義 == 數學規格 `roundP`， 對任意明文與金鑰成立 |
+
+## `LeanEDA.HLS.Examples.Registry`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `examples` | 內建範例（層級範例以扁平化結果為輸出目標） |
+| def | `emitTarget` | 取得可輸出的目標（層級模組先扁平化） |
+| def | `emitAllTo` | 將全部範例輸出至 `dir`（含 Veryl.toml） |
+| def | `checkAll` | 良構檢查全部範例；全過回傳 0，否則回傳 1 並印出錯誤 |
+| def | `reportAll` | 印出全部範例的資源報告 |
+
+## `LeanEDA.HLS.Examples.Scheduled`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `adderTreeSched` | 依排程 lowering：cycle 1 節點落暫存器，cycle 2 節點為組合輸出 |
+| theorem | `adderTree_refine` | 排程精化（roadmap v0.5 §5.2）：常數輸入 a、b、c 下， - 第 1 拍後：管線暫存器 t1_r = a + b（cycle 1 節點的值）； - 第 2 拍後：輸出 y = (a + b) + c == 資料流語義，t1_r 維持 |
+
+## `LeanEDA.HLS.Examples.WFTests`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `badLoop` | 負向 1：組合迴圈（a 讀取 a） |
+| def | `badUndefined` | 負向 2：未定義訊號（讀取不存在的 x） |
+| def | `badDouble` | 負向 3：雙重驅動（同一組合目標賦值兩次） |
+| def | `badWidth` | 負向 4：暫存器位寬不符（nextExpr 為 4 bit，暫存器為 8 bit） |
+| def | `badTarget` | 負向 5：組合目標與輸入埠同名 |
+| def | `badMuxCond` | 負向 6（v1.2.2）：mux 條件式含 mux（先前漏檢，會輸出 `<nested-mux>`） |
+| def | `badAsyncReset` | 負向 7（v1.2.2）：非同步 reset 尚未支援，拒絕 |
+
+## `LeanEDA.HLS.Fifo2RTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `bnot` | 1-bit 邏輯非（以 xor 1 實現） |
+| def | `band` | 1-bit 邏輯與 |
+| def | `bor` | 1-bit 邏輯或 |
+| def | `fifo2Rtl` | 深度 2 FIFO 的 RTL 實現（寬度 w） |
+| def | `fifo2Rtl8` | 具體 8-bit 實例 |
+| def | `fifo2Witness` | 單步後的期望狀態（以 setSig 鏈表示：組合輸出 → 四個暫存器） |
+| theorem | `fifo2Rtl_refine` | 精化定理（roadmap §2.7 P0-2）：`fifo2Rtl` 的單步存在，且四個暫存器 == `fifo2Step` 的對應欄位 |
+
+## `LeanEDA.HLS.Fsm`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `condHolds` | 條件成立判定：條件運算式求值為 1#1 |
+| structure | `FsmDecl` | FSM 宣告：`trans s` 為狀態 `s` 的轉移表 `(條件, 次狀態)` 串列 |
+| def | `fsmPick` | FSM 單步轉移 |
+| def | `fsmStep` | FSM 單步轉移 |
+| theorem | `fsmPick_bound` | 可達性：若所有轉移目標 < K，且現狀態 < K，則次狀態 < K |
+| theorem | `fsmStep_bound` | 可達性：若所有轉移目標 < numStates，則從合法狀態出發永遠停在合法狀態 |
+| def | `toggleFsm` | idle(0) --start--> run(1) --stop--> idle(0) |
+| def | `chainE` | 轉移鏈：依序 mux，未命中則保持 `cur`（編碼為 sw bit） |
+| def | `dispatchE` | 狀態分派：依狀態編號 n-1 … 0 逐一比對狀態暫存器 `s`，命中者取其轉移鏈 |
+| def | `fsmToRtl` | 通用 FSM lowering：單一狀態暫存器 `s`（sw bit，reset = 0）， 次狀態 = `dispatchE f sw f.numStates` |
+| theorem | `ofNat_beq_iff` | 兩個編碼相等 ⟺ 編號相等（編號 < 2^sw） |
+| theorem | `chainE_eval` | 條件鏈求值：命中第一個為真的條件，否則為 `cur`（與 `fsmPick` 一致） |
+| theorem | `eqS_eval` | `s` 暫存器與編碼常數的相等比較：求值為 1 bit（相等 1#1、不等 0#1） |
+| theorem | `dispatchE_eval` | 分派正確性：狀態 `cur`（< n）命中其轉移鏈，結果等於 `fsmStep f cur st` |
+| theorem | `fsmToRtl_refine` | 通用 FSM lowering 精化定理（roadmap v1.3.0）： 單步 `stepClock` 寫入的狀態暫存器 == `fsmStep f cur st` 的 sw bit 編碼 |
+| def | `toggleGen` | toggle 經通用 lowering（1-bit 狀態；無 run 輸出，見 roadmap1.x §2.5.3 偏差說明） |
+| theorem | `toggle_wf` | toggle 的 wf 前提由輸入為 1 bit 給出 |
+| theorem | `toggleGen_refine` | toggle 通用 lowering 的精化：下一狀態 == fsmStep（編碼形式） |
+| def | `ringFsm` | 三狀態環 idle→a→b→idle，於 go 為真時前進 |
+| def | `fsmSucc` | 一步可達的後繼（含保持自身，因為條件可能皆不成立） |
+| def | `fsmClosed` | R 對後繼封閉 |
+| def | `fsmExpand` | 擴張一次：R ∪ succ(R)（去重） |
+| def | `fsmReach` | 從重置狀態 0 出發，擴張 k 次得到的候選可達集 |
+| def | `unreachableStates` | 編號範圍內不在候選可達集中的狀態（死碼候選） |
+| theorem | `fsmPick_mem` | 條件鏈的輸出一定是 cur 或某個轉移目標 |
+| theorem | `fsmStep_mem_succ` | 單步後繼一定落在 fsmSucc 之中 |
+| theorem | `fsmReach_invariant` | 可達性不變式：若 R 封閉且 cur ∈ R，則任一單步後狀態仍在 R 內 |
+| def | `deadFsm` | 含死碼的 FSM：狀態 2 無任何入邊 |
+| def | `fsmTrace` | FSM 軌跡：第 t 週期開始時的狀態編號；每週期輸入為 `inp t` |
+| def | `fsmRegTrace` | RTL 逐週期語義：第 t 週期的 `s` 暫存器值 |
+| theorem | `fsmToRtl_trace` | 多步精化（roadmap v1.3.2）：在前提下，RTL 每週期的暫存器值與 FSM 軌跡一致， 且 FSM 狀態始終合法 |
+| def | `fsmToRtlOut` | 帶組合輸出的通用 lowering：`outs` 為組合賦值（Moore：只讀 `s`；Mealy：亦可讀輸入） |
+| theorem | `evalExpr_congr` | 表達式只依賴於 st1、st2 的讀取訊號；若兩者在這些訊號上一致，求值相同 |
+| theorem | `evalCombList_other` | 組合賦值串列執行後，未被任何賦值目標的訊號保持不變 |
+| theorem | `fsmPick_congr` | FSM 轉移選取只依賴於條件的求值 |
+| theorem | `fsmToRtlOut_refine` | Moore / Mealy 單步精化（roadmap v1.3.3）：組合輸出不寫 `s`，且不影響轉移條件（hdisj）， 則 `fsmToRtlOut` 的單步寫入 `s` == `fsmStep f cur st` |
+| def | `toggleRTL` | toggle 的 Veryl 模組（API 名稱與埠保持不變；`run` 為 `s` 的 Moore 輸出） |
+| theorem | `ofNat_one_eq_ofBool` | `ofNat 1 x == ofBool (x = 1)`（x < 2） |
+| theorem | `toggle_outs_disj` | toggle 的 wf 前提（輸入 start / stop 為 1 bit） |
+| theorem | `toggleRTL_refine` | toggleRTL 精化定理（roadmap v0.6，v1.3.3 改由通用定理證明）： 陳述與 v0.6 相同 |
+
+## `LeanEDA.HLS.Handshake`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| abbrev | `FifoN` | FIFO 佇列語義：List，頭在前 |
+| def | `fifoNStep` | 單步：頭部 fire（非空且 outReady）時出列；尾部有空間時入列 |
+| def | `fifoNOutValid` | 輸出 valid = 佇列非空 |
+| def | `fifoNInReady` | 輸入 ready：尾端有空間，或本週期頭部輸出騰出空間 |
+| theorem | `fifoN_capacity` | 容量不變式：佇列長度永不超過 cap |
+| theorem | `fifoN_stable` | 穩定性：停頓（非空且 !outReady）時 out_valid 不變 |
+| theorem | `fifoN_backpressure` | 滿時背壓：長度達 cap 且不 fire 時 in_ready 為假 |
+| structure | `Skid` | Skid buffer 狀態：主暫存器 + 側暫存器 |
+| def | `skidInReady` | 輸入 ready：僅取決於 skid 暫存器——**不依賴 out_ready**（無組合路徑穿越） |
+| def | `skidStep` | 單步 |
+| def | `skidOutValid` | 輸出 valid = 主暫存器 valid |
+| theorem | `skid_stable` | 穩定性：停頓時 out_valid 不變 |
+| def | `combStage` | 組合函數段：valid 直通、資料經 f（零延遲，無暫存器） |
+| theorem | `combStage_refine` | 精化：組合段輸出 == f 輸入（定義即引理） |
+| def | `fsmHasExit` | 語法出口檢查：每個狀態至少有一條指向「其他狀態」的轉移 |
+
+## `LeanEDA.HLS.Hierarchy`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `connLookup` | 連線查詢：子模組埠名 → 父層訊號名 |
+| def | `renameSig` | 訊號重新命名：有連線用父層訊號名，否則加 `instName_` 前綴 |
+| def | `prefixExpr` | 以連線表 + 前綴改寫運算式中的訊號參考 |
+| def | `addInst` | 把（扁平的）子模組內容併入父模組（子模組邏輯在前，利於拓撲序） |
+| def | `findModule` | 依名稱查找模組庫 |
+| def | `flattenModule` | 扁平化：依模組庫內聯所有（扁平的）子模組 |
+| def | `stepClockH` | 層級模組的單步語義：扁平化後套用 `stepClock` |
+| def | `flattenDeep` | 深度扁平化：`fuel` 限制子模組遞迴深度 |
+| def | `stepClockHD` | 深度層級語義：深度扁平化後套用 `stepClock` |
+
+## `LeanEDA.HLS.HierarchyCorr`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `cstOf` | 子模組視角的狀態：子訊號 s 取扁平狀態中 renameSig 後的值 |
+| def | `Rel` | 扁平狀態 F 與子模組狀態 C 的對應 |
+| def | `renA` | 組合賦值的重新命名（與 `addInst` 相同的映射） |
+| def | `renReg` | 單一暫存器的重新命名（與 `addInst` 相同的映射） |
+| def | `renR` | 暫存器串列的重新命名 |
+| theorem | `evalExpr_prefix` | 運算式在對應狀態下求值相同 |
+| theorem | `rel_setSig` | 單射下，setSig 保持對應 |
+| theorem | `evalCombList_fwd` | 組合賦值串列：扁平端成功 ⟹ 子模組端成功，且結果對應（正向） |
+| theorem | `evalCombList_bwd` | 組合賦值串列：子模組端成功 ⟹ 扁平端成功（反向） |
+| theorem | `nextRegVal_ren` | 下一值的對應：扁平 nextRegVal == 子模組 nextRegVal |
+| theorem | `updateRegs_fwd` | 暫存器更新（正向）：扁平成功 ⟹ 子模組成功，且結果對應 |
+| theorem | `updateRegs_bwd` | 暫存器更新（反向）：子模組成功 ⟹ 扁平成功，且結果對應 |
+| theorem | `addInst_stepClock_iff` | 扁平化保持單步語義（roadmap §2.7 P0-1b） |
+| theorem | `flattenModule_single` | 單一實例的包裝模組經 flattenModule 等於 addInst（子模組為扁平、且父層只含該實例） |
+
+## `LeanEDA.HLS.Loop`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| structure | `LoopState` | 迴圈狀態：累積值、計數、完成旗標 |
+| def | `loopStep` | 單步：未完成且 cnt < total 時執行 body 並計數；cnt 達標時標記完成 |
+| def | `loopFold` | n 步執行 |
+| def | `iterate` | body 迭代 n 次 |
+| theorem | `iterate_comm` | 迭代交換引理：bodyⁿ(body a) == body(bodyⁿ(a)) |
+| theorem | `loopFold_gen` | 執行定理：初值 `a`、計數 `k`（done == decide (k = total)）下， m 步（k + m ≤ total）後 acc == body 迭代 m 次、cnt == k + m、 done == decide (k + m = total) |
+| theorem | `loopFold_run` | 執行定理（頂層形式）：初值 `init`、0 < total 下，n 步（n ≤ total）後 acc == body 迭代 n 次、cnt == n、done == decide (n = total) |
+| theorem | `ofNat_succ` | 計數器遞增恆等式：ofNat w n + 1 == ofNat w (n + 1) |
+| def | `loopAccRTL` | 累加器迴圈（acc += x）的 RTL 實現：`total` 為編譯期常數、 `cw` 為計數器位寬（需 2^cw > total） |
+| theorem | `loopAccRTL_refine` | Lowering 單步精化：`loopAccRTL` 的單步行為 == `loopStep`（body = acc + x）， 在「未完成且 cnt < total」的工作狀態下成立（以 BitVec ult 比較表示） |
+
+## `LeanEDA.HLS.MemSim`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `memSPPorts` | 單埠記憶體的埠（順序同 emitMemSP：addr, wdata, we → rdata） |
+| def | `memDPPorts` | 雙埠記憶體的埠（順序同 emitMemDP：waddr, wdata, we, raddr → rdata） |
+| def | `spStim` | 單埠刺激：前 2^aw 週期依序寫入位址 t；之後確定性隨機 |
+| def | `simSPAux` | 單埠語義模擬：每列 = [addr, wdata, we, rdata]（順序同埠宣告；rdata 為邊緣前讀出） |
+| def | `simSP` | 單埠模擬（初始內容全 0） |
+| def | `dpStim` | 雙埠刺激：前 2^aw 週期依序寫入位址 t 並讀取 t；之後確定性隨機，約 1/2 週期讀寫同位址（衝突） |
+| def | `simDPAux` | 雙埠語義模擬：每列 = [waddr, wdata, we, raddr, rdata]（順序同埠宣告；write-first） |
+| def | `simDP` | 雙埠模擬（初始內容全 0） |
+
+## `LeanEDA.HLS.Memory`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `MemContents` | 記憶體內容：位址 → 資料 |
+| def | `memWrite` | 同步寫入：指定位址更新為 d，其餘不變 |
+| def | `memRead` | 讀取 |
+| theorem | `memWrite_read` | 寫後讀一致：寫入後同位址讀出即為寫入值 |
+| theorem | `memWrite_ne` | 寫入不影響其他位址 |
+| def | `emitMemSP` | 單埠同步記憶體的 Veryl lowering（`always_ff (clk)` 無 reset，記憶體陣列） |
+| def | `memDPStep` | 雙埠記憶體一步：寫埠（`we` / `pa` / `pd`）+ 讀埠（`pb`） |
+| theorem | `memDP_noConflict` | 無衝突時讀出舊內容 |
+| theorem | `memDP_conflict` | 衝突時 write-first：讀出寫入值 |
+| theorem | `memDP_write_read` | 寫埠仍具寫後讀一致（讀埠位址 == 寫埠位址） |
+| def | `emitMemDP` | 雙埠記憶體 Veryl lowering：寫埠（we/waddr/wdata）+ 讀埠（raddr/rdata）， write-first 衝突語義（讀位址 == 寫位址且 we 時讀出寫入值） |
+
+## `LeanEDA.HLS.MicroArch`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| structure | `RegStage` | 暫存器級狀態：持有的 valid 與 payload |
+| def | `regStageStep` | 單步轉移：`in_ready = !s.v \|\| outReady` 時載入新值（`v := inValid`，無效則為空）；否則保持 |
+| def | `regOutValid` | 輸出 valid |
+| def | `regInReady` | 輸入 ready：暫存器空，或本週期即將被取走 |
+| theorem | `regStage_stable` | 穩定性：上游無新資料且下游未取走時，狀態完全不變 |
+| theorem | `regStage_backpressure` | 背壓：停頓時 in_ready 為假 |
+| theorem | `regStage_accept_empty` | 空暫存器接受輸入（v1.4.3 回歸：先前版本此情形不載入） |
+| structure | `Fifo2` | FIFO 狀態：頭 / 尾兩個 slot |
+| def | `fifo2Step` | 深度 2 FIFO 單步轉移 |
+| def | `fifo2OutValid` | FIFO 輸出 valid = 頭 slot 有效 |
+| def | `fifo2InReady` | FIFO 輸入 ready：尾 slot 有空位，或本週期頭部輸出騰出空間 |
+| theorem | `fifo2_stable` | 穩定性：停頓時 out_valid 不變 |
+| theorem | `fifo2_no_accept` | 不溢位：not in_ready 時（無輸出 fire），整個狀態不變（資料不被接受） |
+| theorem | `fifo2_backpressure` | 滿時背壓：r1v 佔用且不 fire 時 in_ready 為假 |
+| structure | `Pipe3` | 三級管線狀態 |
+| def | `initPipe3` | 全空管線 |
+| def | `pipe3Step` | 無背壓單步：每級 fire（下游 ready 恆真），一拍內逐級前移； 轉發後該級清空（資料不重複持有） |
+| def | `pipe3Fold` | 多步執行（fold） |
+| theorem | `pipe3_idle_stay` | 空閒保持：全空管線在任意多拍無效輸入下維持全空 |
+| theorem | `pipe3_latency` | 3-cycle latency：空管線餵入一個 valid 資料，經 2 拍無效輸入後， s3 恰好輸出 (true, d)（第 3 拍） |
+| def | `regStageRTL` | 暫存器級的 RTL IR 實現（generic 位寬 w） |
+| def | `regStage8` | 具體 8-bit 實例，供輸出驗證 |
+| theorem | `regStageRTL_refine` | Lowering 精化定理（roadmap v0.4）： `regStageRTL` 的 RTL 單步行為 == 微架構語義 `regStageStep`，對任意輸入成立 |
+
+## `LeanEDA.HLS.Param`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `aluMux` | ALU 的 BitVec 直接實現（與 IR mux 樹同構） |
+| theorem | `aluMux_eq_spec` | ALU 等價性由 bv_decide 自動判定，無需手工 case 分析 |
+| theorem | `alu8_refine_bv` | 全鏈路：evalExpr（IR 語義）== aluMux（BitVec 直接實現） |
+| def | `counterOf` | 位寬 w 的致能計數器（counter8 的參數化版本） |
+| theorem | `counterOf_reset_eq` | 參數化 reset 定理：對任意位寬 w，reset 一拍後 cnt = 0#w |
+| theorem | `counterOf_step_inc_eq` | 參數化遞增定理：對任意位寬 w，致能時 cnt' = cnt + 1#w |
+| def | `pipeNStep` | N 級無背壓管線單步（`List (RegStage w)`，頭級最靠近輸入） |
+| def | `pipeNFold` | N 級管線多步執行 |
+| theorem | `pipeNStep_idle` | 單步空閒保持（對 din 任意：無效輸入不會讓任何級變 valid） |
+| theorem | `pipeN_idle` | 參數化空閒保持定理：全空 N 級管線在任意多拍無效輸入下維持全空 |
+
+## `LeanEDA.HLS.Perf`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| theorem | `pipeNStep_full` | 單步：全滿管線 + valid 輸入 → 仍全滿 |
+| theorem | `pipeN_steady` | 穩態吞吐定理：全滿 N 級管線持續供應 valid 資料，任意多拍後仍全滿—— 即每拍產出一筆資料（throughput = 1 data/cycle） |
+| theorem | `pipe3_full` | 3 級管線填充：全空管線連續 3 拍 valid 輸入後全滿（latency = 3） |
+| structure | `ResourceReport` | IR 層資源報告：暫存器位元數、組合賦值數、埠數 |
+| def | `resourceReport` | 統計模組資源（不含子模組；層級設計先 flatten） |
+
+## `LeanEDA.HLS.Printer`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `exprToVeryl` | 運算式列印 |
+| def | `fmtPortType` | 埠型別：`clk`/`rst` 用 Veryl 內建 `clock` / `reset` 型別，其餘用 `logic<W>` |
+| def | `isOutputPort` | 輸出埠名稱集合（不宣告 `var`、由專屬驅動區處理） |
+| def | `lowerAssign` | 賦值 lowering：RHS 頂層的 mux 鏈展開為巢狀 if-else 敘述， 其餘運算式直接賦值 |
+| def | `combSize` | 暫存器賦值 lowering（value × enable 雙 mux）： - value 頂層 mux → `if cv { target = tv } else { target = fv }`； - enable 頂層 mux → 巢狀 if-else 傳遞； - enable 葉端 → `if e { 賦值 }`（否則保持）；常數 0 → 保持、非零 → 賦值 |
+| def | `emitVeryl` | 將 RTL IR 轉譯為 Veryl（doc/hls/spec.md §9） |
+
+## `LeanEDA.HLS.SchedRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `arithOp` | 算術 / 位元運算（寬度保持）；比較運算（結果 1 bit）不在本降階範圍 |
+| def | `nodeExpr` | 節點的 RTL 運算式 |
+| def | `dfgRun` | 順序語義：依節點串列逐一求值並寫入（拓撲序） |
+| def | `inputNames` | 輸入埠名稱 |
+| def | `regOf` | 節點 n 對應的暫存器（寬度 W，reset 0） |
+| def | `dfgToRtl` | DFG → RTL：節點暫存器 + 輸出埠組合別名 |
+| theorem | `sigsRead_nodeExpr` | 節點運算式只讀 lhs / rhs |
+| theorem | `dfgRun_fixed` | 拓撲唯一 ⇒ 順序語義的不動點：F 的節點值 == 以 F 求值的運算式 |
+| theorem | `dfgRun_good` | `dfgRun` 的良好性：若輸入在 I 中皆為寬度 W，且運算元要麼是輸入、要麼由先前節點寫入， 則順序語義成功，且每個節點值寬度為 W |
+| theorem | `dfg_step` | 單步：若各節點運算式在 s 中求值為寬度 W，且輸出來源 outNode 有值， 則 `stepClock` 成功；節點暫存器寫入運算式的值，未被寫入的訊號保持不變 |
+| def | `initState` | 初始狀態：節點暫存器為 0（reset 值），其餘訊號取自 I（輸入） |
+| def | `dfgTrace` | 流水化 RTL 的逐週期軌跡：每週期以 stepClock 前進一拍 |
+| theorem | `step_ok` | 單步保持性：輸入與節點暫存器皆為寬度 W 時，單步成功且性質保持 |
+| theorem | `dfgRTL_refine` | 流水化 RTL 精化定理（roadmap v1.4.1） |
+
+## `LeanEDA.HLS.Schedule`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| structure | `DfgNode` | DFG 節點：二元運算，輸入為外部訊號或前置節點的輸出 |
+| structure | `Dataflow` | 資料流圖：節點串列須為拓撲序（節點只依賴先前節點或外部輸入） |
+| def | `asapAux` | ASAP 排程：節點 cycle = 1 + max（各依賴的 cycle） |
+| def | `asap` | 對資料流圖做 ASAP 排程，回傳 (節點, cycle) 串列 |
+| theorem | `asapAux_all_ge1` | 所有節點的排程 cycle ≥ 1 |
+| structure | `Binding` | 資源綁定：節點 → 功能單元（硬體運算子實例） |
+| def | `cycleOf` | 節點的排程 cycle（未排程視為 0） |
+| def | `bindingOk` | 綁定合法性：同一功能單元不得在同 cycle 綁定兩個不同節點 |
+| def | `targetsOf` | 節點目標名稱串列 |
+| def | `topoUnique` | 拓撲序與目標唯一性檢查：對每個節點 n（位於串列中的位置） - 其依賴 lhs / rhs 不是 n 本身或之後節點的目標（節點只依賴先前節點或外部輸入）； - n 的目標不是之後節點的目標（雙重驅動） |
+| def | `validSchedule` | 排程依賴驗證（可執行）：拓撲唯一性成立，且每個節點的 cycle 嚴格大於其兩個依賴的 cycle （外部輸入 cycle = 0，故只讀輸入的節點 cycle ≥ 1） |
+| theorem | `lookup_asapAux_of_not_target` | 查表不受「目標不含 x 的節點」之 prepend 影響 |
+| theorem | `asapAux_defining` | 定義式（歸納）：在 topoUnique 前提下，排程結果中每個節點的目標 cycle 恰等於 1 + max（其依賴在**最終**結果中的 cycle） |
+| theorem | `asap_valid` | ASAP 排程的依賴正確性（roadmap v1.3.1）：拓撲唯一的 DFG 經 `asap` 排程後， `validSchedule` 成立 |
+| def | `exDfg` | 範例 DFG：t1 = a + b；t2 = t1 + c（t1 為前置節點） |
+
+## `LeanEDA.HLS.Semantic`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `asBit` | 1 bit 值提取：僅當寬度為 1 時回傳該 BitVec |
+| def | `evalExpr` | 組合運算式求值（結構遞迴） |
+| def | `evalCombList` | 組合賦值串列依序執行（隱含拓撲序），後寫覆蓋前寫 |
+| def | `nextRegVal` | 單一暫存器的下一值：reset 優先；enable 為假時保持原值 |
+| def | `updateRegs` | 暫存器更新：各暫存器的 next 值一律由「進入本步前的 combSt」計算 （`acc` 僅累加寫入，不做讀取），即同週期讀寫不會看到其他暫存器的新值 （等同 Veryl 暫存器賦值語義） |
+| def | `stepClock` | 單步時鐘轉移（doc/hls/spec.md §7.2）：先組合階段，再時鐘邊緣階段 |
+| def | `runCycles` | 多步執行：對 reset 序列逐套用 `stepClock` |
+
+## `LeanEDA.HLS.Sva`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `chanBase` | 去掉結尾 "_valid"（6 字元）得到通道名 |
+| def | `outChannels` | 輸出側通道（valid, ready, 選用資料埠） |
+| def | `inChannels` | 輸入側通道（環境義務，僅註解） |
+| def | `svPortDecls` | SystemVerilog 埠宣告（全部為輸入，供斷言模組使用） |
+| def | `svaChecker` | 斷言檢查模組（SystemVerilog） |
+| theorem | `regStage_hold` | 保持性（對應 SVA `out_valid && !out_ready \|=> out_valid` 與 `$stable(out_d)`）： 若 r_v = 1、out_ready = 0，則 RTL 單步存在，且下一拍 r_v = 1、r_d = 原資料； 輸出 out_valid = 1、out_d = 原資料 |
+
+## `LeanEDA.HLS.Vectors`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `enumL` | 帶索引的串列（List.enum 於此版本不可用） |
+| def | `stimVal` | 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w） |
+| def | `hexStr` | 十六進位字串（無前綴） |
+| def | `valOf` | 訊號值（無定義視為 0） |
+| def | `initSimState` | 初始狀態：輸入為 0，暫存器為 reset 值 |
+| def | `simRows` | 逐週期模擬：每列 = rst :: 輸入值 ++ 輸出值（取樣於邊緣前） |
+| def | `simVectors` | 模擬 `cycles` 週期，回傳各列（rst、輸入、輸出） |
+| def | `renderVectors` | 向量檔內容 |
+| def | `renderTb` | 測試平台（SystemVerilog）：檔案基底名 `base`（向量檔 `base.vectors`、模組 `base_tb`），DUT 模組名 `dutName` |
+
+## `LeanEDA.HLS.WF`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `muxFree` | 運算式內完全不含 mux |
+| def | `muxPositionOk` | mux 位置規則：mux 只能出現在「賦值 RHS 頂層」位置—— 允許 mux 巢狀於 mux 分支（printer 以 if-else 敘述遞迴展開）， 但禁止出現在 `bin` / `zext` / `trunc` 的運算元內（運算式位置） |
+| def | `sigsRead` | 收集運算式中讀取的所有訊號 |
+| def | `combTargets` | 組合賦值目標串列 |
+| def | `isDefinedBy` | 訊號是否由埠、暫存器或既定組合目標定義 |
+| def | `checkTopo` | 組合邏輯拓撲序檢查：每個賦值讀取的訊號必須由埠、暫存器或**先前的**組合目標定義 |
+| def | `firstDup` | 找出串列中第一個重複的元素 |
+| def | `regWidthOk` | 暫存器位寬一致性：nextExpr 寬度 == 暫存器寬度；enable 為 1 bit |
+| def | `checkModule` | 模組良構檢查（doc/hls/spec.md §6.2；roadmap v0.2）：  1 |
+
+## `LeanEDA.HLS.Width`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| abbrev | `WidthEnv` | 位寬環境：訊號 → 位寬 |
+| def | `inferWidth` | 組合運算式位寬推導（doc/hls/spec.md §8） |
+| def | `buildWidthEnv` | 由模組依序建構位寬環境：埠 → 暫存器 → 組合賦值 |
+
