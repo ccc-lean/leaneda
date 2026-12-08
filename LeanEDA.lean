@@ -17,3 +17,4 @@ import LeanEDA.HLS.Examples.Hierarchy
 import LeanEDA.HLS.Examples.WFTests
 import LeanEDA.HLS.Examples.Alu
 import LeanEDA.HLS.Examples.Scheduled
+import LeanEDA.HLS.Examples.Registry

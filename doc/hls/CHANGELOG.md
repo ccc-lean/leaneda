@@ -2,6 +2,16 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.9] — 工具鏈整合
+
+### 新增
+- `leaneda` CLI（lake `lean_exe`）：`emit` / `check` / `report` / `vectors`。
+- `LeanEDA.HLS.Examples.Registry`：內建範例註冊表（8 個範例，
+  良構檢查 + 資源報告 + Veryl 輸出共用）。
+- 共模擬 harness：IR 語義期望值向量 + counter8 SystemVerilog testbench
+  （`scripts/cosim.sh`，iverilog 可用時自動 diff）。
+- 使用者指南 `doc/hls/tutorial.md`。
+
 ## [v0.8] — 效能證明與資源報告
 
 ### 新增

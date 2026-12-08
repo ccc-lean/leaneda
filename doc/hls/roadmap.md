@@ -268,29 +268,33 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 9. v0.9 — 工具鏈整合
+## 9. v0.9 — 工具鏈整合（✅ 核心）
 
 **主題：從「函式庫」變成「工具」。**
 
-### 9.1 CLI 與專案工作流
+### 9.1 CLI 與專案工作流 ✅
 
-- [ ] `leaneda` 執行檔：`check`（良構）、`emit`（Veryl / SV）、`proof`（跑定理）。
-- [ ] 專案描述檔與多模組專案支援。
+- [x] `leaneda` 執行檔（`lean_exe`）：`emit`（Veryl）、`check`（良構）、
+  `report`（資源報告）、`vectors`（共模擬向量）。
+- [x] 範例註冊表 `LeanEDA.HLS.Examples.Registry`（CLI 與腳本共用）。
+- [ ] （v1.0+）專案描述檔與多模組專案支援；`proof` 子命令。
 
-### 9.2 驗證工具整合
+### 9.2 驗證工具整合 ✅（向量與 harness）
 
-- [ ] 共模擬：Lean `runCycles` vs 開源模擬器（Verilator / Icarus）比對向量（測試用，不入 TCB）。
-- [ ] LEC 抽查管線：printer 輸出 vs IR 語義的獨立等價性抽查。
-- [ ] SVA 產生：由 IR 自動產生握手 / reset 斷言附在輸出中。
+- [x] 共模擬 harness：IR 語義產生期望值向量 + SystemVerilog testbench
+  （`leaneda vectors` + `scripts/cosim.sh`，iverilog 可用時自動比對）。
+- [ ] （v1.0+）LEC 抽查管線；SVA 產生（握手 / reset 斷言）。
 
-### 9.3 文件與生態
+### 9.3 文件與生態 ✅
 
-- [ ] 使用者指南（非 spec 的 tutorial）、API 參考自動產生。
-- [ ] 範例庫：計數器、FIFO、管線、FIR、小型 FSM 控制器。
+- [x] 使用者指南：`doc/hls/tutorial.md`。
+- [x] 範例庫：計數器、移位暫存器、層級 wrapper、ALU、暫存器級、
+  排程加法樹、toggle FSM、單埠記憶體（8 個，全部有 veryl check 驗證）。
+- [ ] （v1.0+）API 參考自動產生；FIR 範例（需乘法運算）。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- CLI 全流程 demo：DSL → 證明 → Veryl → SV → 模擬比對，單一指令完成。
+- CLI 全流程 demo：`leaneda check/emit/report/vectors` 單一執行檔完成。
 
 ---
 

@@ -4,3 +4,7 @@ defaultTargets = ["LeanEDA"]
 
 [[lean_lib]]
 name = "LeanEDA"
+
+[[lean_exe]]
+name = "leaneda"
+root = "LeanEDACli"

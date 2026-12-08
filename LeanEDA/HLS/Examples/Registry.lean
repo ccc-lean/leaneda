@@ -1,0 +1,71 @@
+/-
+LeanEDA — 範例註冊表（roadmap v0.9）
+
+所有內建範例模組、良構檢查、資源報告與 Veryl 輸出，
+供 CLI（`leaneda` 執行檔）與驗證腳本共用。
+-/
+
+import LeanEDA.HLS.Printer
+import LeanEDA.HLS.Hierarchy
+import LeanEDA.HLS.Perf
+import LeanEDA.HLS.Fsm
+import LeanEDA.HLS.Examples.Counter
+import LeanEDA.HLS.Examples.ShiftReg
+import LeanEDA.HLS.Examples.Hierarchy
+import LeanEDA.HLS.Examples.Alu
+import LeanEDA.HLS.Examples.Scheduled
+
+namespace LeanEDA.HLS.Registry
+
+open LeanEDA.HLS
+
+def moduleLib : List RtlModule := [counter8, shiftreg2]
+
+/-- 內建範例（層級範例以扁平化結果為輸出目標）。 -/
+def examples : List (String × RtlModule) := [
+  ("counter8", counter8),
+  ("shiftreg2", shiftreg2),
+  ("counter8_top", counter8Top),
+  ("alu8", alu8),
+  ("reg_stage", regStage8),
+  ("adder_tree_sched", adderTreeSched),
+  ("toggle_fsm", toggleRTL)
+]
+
+/-- 取得可輸出的目標（層級模組先扁平化）。 -/
+def emitTarget (fname : String) (mod : RtlModule) : IO RtlModule :=
+  if mod.insts.isEmpty then pure mod
+  else match flattenModule moduleLib mod with
+       | some m => pure m
+       | none => throw (IO.userError s!"flatten failed: {fname}")
+
+/-- 將全部範例輸出至 `dir`（含 Veryl.toml）。 -/
+def emitAllTo (dir : System.FilePath) : IO Unit := do
+  IO.FS.createDirAll dir
+  IO.FS.writeFile (dir / "Veryl.toml")
+    "[project]\nname = \"leaneda_examples\"\nversion = \"0.1.0\"\n\n[build]\nreset_type = \"sync_high\"\n"
+  for (fname, mod) in examples do
+    let target ← emitTarget fname mod
+    match emitVeryl target with
+    | some s => IO.FS.writeFile (dir / s!"{fname}.veryl") s
+    | none => throw (IO.userError s!"emitVeryl failed: {fname}")
+
+/-- 良構檢查全部範例；全過回傳 0，否則回傳 1 並印出錯誤。 -/
+def checkAll : IO UInt32 := do
+  let mut failed := 0
+  for (fname, mod) in examples do
+    let target ← emitTarget fname mod
+    match checkModule target with
+    | none => IO.println s!"[ok]    {fname}"
+    | some e => IO.println s!"[FAIL]  {fname}: {repr e}"; failed := 1
+  return failed
+
+/-- 印出全部範例的資源報告。 -/
+def reportAll : IO Unit := do
+  IO.println "module              regBits combAssigns ports"
+  for (fname, mod) in examples do
+    let target ← emitTarget fname mod
+    let r := resourceReport target
+    IO.println s!"{fname}  {r.regBits}  {r.combAssigns}  {r.ports}"
+
+end LeanEDA.HLS.Registry
