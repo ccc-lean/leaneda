@@ -19,8 +19,19 @@ namespace LeanEDA.HLS
 def enumL {α : Type} (xs : List α) : List (Nat × α) := (List.range xs.length).zip xs
 
 /-- 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w）。 -/
+def stimRaw (t i : Nat) : Nat :=
+  (((t + 1) * (2 * i + 3) * 11400714819323198485 + i * 7919) % 2 ^ 64) / 2 ^ 32
+
+/--
+第 t 週期、第 i 個輸入的確定性激勵值（寬度 w）。1-bit 控制訊號依相位切換佔空比
+（25% / 50% / 75%，每 32 週期換相），使佇列能達到滿與空的狀態；多位元訊號為均勻混合。
+-/
 def stimVal (t i w : Nat) : Nat :=
-  (((t + 1) * (2 * i + 3) * 11400714819323198485 + i * 7919) % 2 ^ 64) / 2 ^ 32 % 2 ^ w
+  if w = 1 then
+    let thr := [64, 128, 192, 32][(t / 32 + i) % 4]!
+    if stimRaw t i % 256 < thr then 1 else 0
+  else
+    stimRaw t i % 2 ^ w
 
 /-- 十六進位字串（無前綴）。 -/
 def hexStr (n : Nat) : String := String.mk (Nat.toDigits 16 n)

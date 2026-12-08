@@ -146,7 +146,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | Q3 §3.2 skid buffer / combStage | skid 的 in_ready 不依賴 out_ready（已有 `skidInReady`，補成組合路徑無關的定理）；`combStage` 精化 | 完成（`SkidOrder.lean`：`skid_order_step`、`skid_inv_step`、`skid_inReady_no_comb_path`；`combStage_refine` 於 Handshake 已為定義即引理）。**修正**：`skidStep` 原本在 in_ready 為假時仍接受 in_valid（會重複傳送），現以 `inValid ∧ !skid.v` 閘控 |
 | Q4 §3.5 pipeN_fill | 全空 N 級管線餵入 n 個 valid 資料後全滿（輸入串流形式）；`pipeNFold` 上的定理 | 完成（`PipeFill.lean`：`pipeNStep_take`（單步閉式）、`pipeNFold_eq`（串流閉式）、`pipeN_stream`、`pipeN_fill`：餵入至少 N 筆 valid 後全級 valid） |
 | Q5 §3.3 管線 RTL 降階 | `pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_refine` 對應 `pipeNFold` | 完成（`PipeRTL.lean`：`pipeNRTL n w`（n 級暫存器鏈）、`pipeNRTL_step`（單步對應 `pipeNStep`）、`pipeNRTL_fold`（串流對應 `pipeNFold`）；Registry `pipe_n3`，cosim 通過） |
-| Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 待辦（可能跳過） |
+| Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 部分完成：深度 4 的 `fifo4Rtl w`（`Fifo4RTL.lean`，槽位表示、非 mux 運算）與精化 `fifo4Rtl_refine`（對應 `fifoNStep 4`，對所有佇列形狀與控制輸入）；Registry `fifo4`，cosim 通過（滿與停頓皆有覆蓋）。**跳過**：通用深度 `fifoNRTL n w`——需要對槽位數的歸納（計數索引的 mux 與 n 的遞迴），成本與 Q1+Q5 相當，且 Q8 所需的深度 4 已完整覆蓋。 |
 | Q7 §3.4 FSM × 握手 | FSM 控制的握手資料路徑包裝器與精化；死結靜態檢查（無出邊且非接受態）擴充 `fsmHasExit` 的使用 | 待辦 |
 | Q8 驗收 | `FIFO.ofDepth 4` + skid + combStage 組成的小資料路徑：定理 + lowering 精化 + `veryl check` | 待辦（依 Q2–Q7） |
 
