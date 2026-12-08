@@ -1,0 +1,53 @@
+module fir4_sched (
+    clk: input clock,
+    rst: input reset,
+    c0: input logic<8>,
+    c1: input logic<8>,
+    c2: input logic<8>,
+    c3: input logic<8>,
+    x0: input logic<8>,
+    x1: input logic<8>,
+    x2: input logic<8>,
+    x3: input logic<8>,
+    y: output logic<8>
+) {
+    var m1_r: logic<8>;
+    var m2_r: logic<8>;
+    var m3_r: logic<8>;
+    var m4_r: logic<8>;
+
+    always_comb {
+        y = ((m1_r + m2_r) + (m3_r + m4_r));
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            m1_r = 8'd0;
+        } else {
+            m1_r = (c0 * x0);
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            m2_r = 8'd0;
+        } else {
+            m2_r = (c1 * x1);
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            m3_r = 8'd0;
+        } else {
+            m3_r = (c2 * x2);
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            m4_r = 8'd0;
+        } else {
+            m4_r = (c3 * x3);
+        }
+    }
+}

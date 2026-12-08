@@ -18,6 +18,9 @@ def binOpToVeryl : BinOp → String
   | .xor => "^"
   | .eq  => "=="
   | .ult => "<"
+  | .mul => "*"
+  | .shl => "<<"
+  | .lshr => ">>"
 
 /-- 運算式列印。WF 的 `muxPositionOk` 保證此處不會遇到 mux。 -/
 partial def exprToVeryl : CombExpr → String

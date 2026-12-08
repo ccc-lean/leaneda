@@ -19,3 +19,4 @@ import LeanEDA.HLS.Examples.Alu
 import LeanEDA.HLS.Examples.Scheduled
 import LeanEDA.HLS.Examples.Registry
 import LeanEDA.HLS.Examples.LeanCipher
+import LeanEDA.HLS.Examples.Fir

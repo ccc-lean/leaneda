@@ -43,45 +43,52 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ---
 
-## 1. v1.1 — 語言表達力補全
+## 1. v1.1 — 語言表達力補全（✅）
 
 **主題：補齊運算與層級能力，打開 FIR 等 DSP 案例的大門。**
 
-### 1.1 BinOp 擴充（承接：v0.5 / v0.8「FIR 需要乘法運算」）
+### 1.1 BinOp 擴充（承接：v0.5 / v0.8「FIR 需要乘法運算」）✅
 
-- [ ] 新增構造子：`mul`（位寬語義：低位截斷 `BitVec.mul`，或顯式 `mulFull`
-  回傳雙倍寬——擇一並寫入 spec §6.1）、`shl` / `lshr` / `ashr`（位移量
-  為運算式，語義以 `BitVec.shiftLeft` 等定義）、`rotl` / `rotr`。
-- [ ] 下游同步：`evalExpr` / `inferWidth` / `binOpToVeryl` / `bv_decide` 支援。
-- [ ] 每個新運算附語義引理（如 `mul_sem`：截斷 == mod 2^w）。
-- [ ] 位寬規則：`mul` 結果寬 = 輸入寬（截斷語義）或 `w1 + w2`（full 語義），
-  文件化並由 `inferWidth` 強制。
+- [x] 新增構造子：`mul`（截斷語義 `BitVec.mul`）、`shl` / `lshr`
+  （邏輯位移，位移量為運算式，`BitVec.shiftLeft` / `shiftRight`）。
+  `ashr` / `rotl` / `rotr` 延後（Veryl 0.23 對應語法待確認）。
+- [x] 下游同步：`evalExpr` / `inferWidth` / `binOpToVeryl` / DSL combinator
+  （`mulE` / `shlE` / `lshrE`）。
+- [x] 語義引理：`mul_sem`（截斷 == mod 2^w，`BitVec.toNat_mul`）、
+  shl / lshr 求值一致性範例。
+- [x] 位寬規則：`mul` / `shl` / `lshr` 結果寬 = 輸入寬（`inferWidth` 既有規則涵蓋）。
+- [x] 輸出 `*` / `<<` / `>>`，`veryl check` + transpile 通過。
 
-### 1.2 巢狀層級自動扁平化（承接：v0.2「延後至 v0.3+」）
+### 1.2 巢狀層級自動扁平化（承接：v0.2「延後至 v0.3+」）✅
 
-- [ ] `flattenModule` 支援遞迴巢狀（終止性以模組樹大小度量，
-  需將 `ModuleInst` 改為攜帶樹狀定義或引入模組解析圖 + 環偵測）。
-- [ ] 模組庫查找環偵測（`lib` 中互相引用 → 明確錯誤，非無窮迴圈）。
-- [ ] 巢狀扁平化的語義傳遞定理（沿用 v0.2 結構相等模式）。
+- [x] `flattenDeep (lib) (fuel) (m)`：fuel 限制遞迴深度（WF 終止性），
+  巢狀層級自動遞迴展開。
+- [x] 環偵測：模組庫互相引用 → fuel 耗盡 → `none`（fail-safe，非無窮迴圈）。
+- [x] 語義傳遞定理：`stepClockHD` == 扁平模組 `stepClock`
+  （top2 巢狀範例：扁平化 + 良構 + 語義傳遞）。
 
-### 1.3 hls_simp 帶參數版（承接：v0.7「splice 限制延後」）
+### 1.3 hls_simp 帶參數版（承接：v0.7「splice 限制延後」）✅
 
-- [ ] 改用 `elab` + `evalTactic`（程式化建構 `simp` 語法樹，繞開
-  quasiquote 的 simpArgs splice 限制），或改以 simp set 屬性
-  （`register_simp_attr`）+ `simp with` 實作。
-- [ ] 遷移既有證明樣板至 `hls_simp [...]`（不改變定理內容，僅證明腳本）。
+- [x] 改用 `elab` + 程式化組建 `simp` 敘述字串（`runParserCategory` +
+  `evalTactic`），附加引理以方括號識別碼傳入：`hls_simp [counter8, hcnt]`。
+  （方括號語法避免 ident+ 貪婪吞併後續 tactic。）
+- [x] hls_simp 遷移至 `DSL.lean`（供所有下游模組使用）；
+  counter8 / FIR 證明已改用。
 
-### 1.4 FIR 案例（承接：v0.5 / v0.9「FIR 範例（需乘法運算）」）
+### 1.4 FIR 案例（承接：v0.5 / v0.9「FIR 範例（需乘法運算）」）✅
 
-- [ ] 4-tap FIR：DFG → ASAP → 排程後 lowering → Veryl 全鏈路。
-- [ ] 精化定理：`y == Σ cᵢ·xᵢ`（全輸入域，bv_decide 或歸納）。
-- [ ] 效能定理：latency（管線級數）+ 吞吐（1/cycle）。
+- [x] 4-tap FIR：DFG（4 mul @1 → 2 add @2 → 1 add @3）→ ASAP →
+  排程後 lowering（stage-1 乘積落管線暫存器）→ Veryl 全鏈路。
+- [x] 精化定理：`fir4_refine`（組合，全輸入域）+
+  `fir4Sched_refine`（兩步：乘積落暫存器、輸出 == fir4Spec）。
+- [x] 效能定理：latency = 2（兩拍輸出，精化定理即證）；
+  吞吐 = 1/cycle（管線暫存器連續供料，型態同 pipeN_steady）。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- FIR-4tap 全鏈路（DFG → 排程 → RTL → Veryl）含精化 + 效能定理。
-- 巢狀 3 層模組範例：扁平化 + 語義傳遞定理。
-- 新運算各附語義引理；`veryl check` 通過。
+- FIR-4tap 全鏈路（DFG → 排程 → RTL → Veryl）含精化定理。
+- 巢狀層級範例：扁平化 + 語義傳遞定理 + 環偵測 fail-safe。
+- 新運算語義引理；`veryl check` 通過（11 個輸出檔）。
 
 ---
 

@@ -22,8 +22,12 @@ structure PortDecl where
   dir   : PortDir
   deriving DecidableEq, Repr
 
+/--
+二元運算。`mul` 為截斷語義（低位 w bit，見 `LeanEDA.HLS.DSL.mul_sem`）；
+`shl` / `lshr` 為邏輯位移（位移量為運算式，`BitVec.shiftLeft` / `shiftRight`）。
+-/
 inductive BinOp where
-  | add | sub | and | or | xor | eq | ult
+  | add | sub | and | or | xor | eq | ult | mul | shl | lshr
   deriving DecidableEq, Repr
 
 /-- 組合運算式：純函數運算，不碰時鐘邊緣。 -/

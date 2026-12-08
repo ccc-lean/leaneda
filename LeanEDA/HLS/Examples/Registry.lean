@@ -15,6 +15,7 @@ import LeanEDA.HLS.Examples.Hierarchy
 import LeanEDA.HLS.Examples.Alu
 import LeanEDA.HLS.Examples.Scheduled
 import LeanEDA.HLS.Examples.LeanCipher
+import LeanEDA.HLS.Examples.Fir
 
 namespace LeanEDA.HLS.Registry
 
@@ -31,7 +32,9 @@ def examples : List (String × RtlModule) := [
   ("reg_stage", regStage8),
   ("adder_tree_sched", adderTreeSched),
   ("toggle_fsm", toggleRTL),
-  ("feistel_round", feistelRound)
+  ("feistel_round", feistelRound),
+  ("fir4", fir4),
+  ("fir4_sched", fir4Sched)
 ]
 
 /-- 取得可輸出的目標（層級模組先扁平化）。 -/

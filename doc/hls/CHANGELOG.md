@@ -1,6 +1,19 @@
 # Changelog — LeanEDA HLS
 
-格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
+格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
+
+## [v1.1.0] — 語言表達力補全
+
+### 新增
+- `BinOp` 新增 `mul` / `shl` / `lshr`（截斷與邏輯位移語義）；
+  DSL 新增 `mulE` / `shlE` / `lshrE`；`mul_sem` 語義引理。
+- `Hierarchy.flattenDeep`：巢狀層級深度扁平化（fuel 遞迴 + 環偵測 fail-safe）、
+  `stepClockHD` 深度層級語義。
+- `hls_simp` 帶參數版（`elab` 程式化 simp；方括號語法），遷移至 `DSL.lean`。
+- FIR-4tap 案例：`fir4`（組合精化）、`fir4DFG` + ASAP 排程、
+  `fir4Sched` + `fir4Sched_refine`（兩步排程精化）。
+
+## [v1.0.0] — API 穩定版
 
 ## [v1.0.0] — API 穩定版
 

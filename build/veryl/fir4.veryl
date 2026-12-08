@@ -1,0 +1,18 @@
+module fir4 (
+    clk: input clock,
+    rst: input reset,
+    c0: input logic<8>,
+    c1: input logic<8>,
+    c2: input logic<8>,
+    c3: input logic<8>,
+    x0: input logic<8>,
+    x1: input logic<8>,
+    x2: input logic<8>,
+    x3: input logic<8>,
+    y: output logic<8>
+) {
+
+    always_comb {
+        y = (((c0 * x0) + (c1 * x1)) + ((c2 * x2) + (c3 * x3)));
+    }
+}

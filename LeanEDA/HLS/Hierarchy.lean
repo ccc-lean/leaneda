@@ -67,4 +67,28 @@ def stepClockH (lib : List RtlModule) (m : RtlModule) (st : State) (rst : Bool) 
   let flat ← flattenModule lib m
   stepClock flat st rst
 
+/-! ## 深度扁平化（roadmap v1.1 §1.2：巢狀層級） -/
+
+/--
+深度扁平化：`fuel` 限制子模組遞迴深度。
+
+- 巢狀層級（子模組自身含 `insts`）自動遞迴展開。
+- 模組庫含環（互相引用）時 fuel 耗盡回傳 `none`（fail-safe，非無窮迴圈）。
+- `flattenModule`（單層）為 `flattenDeep lib 1` 的特例。
+-/
+def flattenDeep (lib : List RtlModule) (fuel : Nat) (m : RtlModule) : Option RtlModule := do
+  match fuel with
+  | 0 => none
+  | f' + 1 =>
+    m.insts.foldlM (fun cur inst => do
+      let child ← findModule lib inst.childName
+      let childFlat ← flattenDeep lib f' child
+      pure (addInst cur inst childFlat)) { m with insts := [] }
+
+/-- 深度層級語義：深度扁平化後套用 `stepClock`。 -/
+def stepClockHD (lib : List RtlModule) (fuel : Nat) (m : RtlModule) (st : State) (rst : Bool) :
+    Option State := do
+  let flat ← flattenDeep lib fuel m
+  stepClock flat st rst
+
 end LeanEDA.HLS

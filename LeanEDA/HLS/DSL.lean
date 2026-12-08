@@ -6,6 +6,7 @@ macro / combinator 的 bug 只會導致編譯失敗或產出不符合預期的 I
 不會悄悄破壞已證明的語義。
 -/
 
+import Lean
 import LeanEDA.HLS.WF
 
 namespace LeanEDA.HLS
@@ -26,6 +27,48 @@ def subE (l r : CombExpr) : CombExpr := .bin .sub l r
 def andE (l r : CombExpr) : CombExpr := .bin .and l r
 def orE  (l r : CombExpr) : CombExpr := .bin .or l r
 def xorE (l r : CombExpr) : CombExpr := .bin .xor l r
+
+/-- 乘法（截斷語義：低位 w bit，見 `mul_sem`）。 -/
+def mulE (l r : CombExpr) : CombExpr := .bin .mul l r
+
+/-- 邏輯左移（位移量為運算式）。 -/
+def shlE (l r : CombExpr) : CombExpr := .bin .shl l r
+
+/-- 邏輯右移（位移量為運算式）。 -/
+def lshrE (l r : CombExpr) : CombExpr := .bin .lshr l r
+
+/-! ## hls_simp：標準 simp 套件（roadmap v1.1 §1.3：帶參數版）
+
+以 `elab` 程式化組建 `simp` 敘述（附加引理以識別碼寫在方括號內）：
+`hls_simp [counter8, hcnt]`。方括號語法避免 ident+ 貪婪吞併後續 tactic。
+-/
+
+open Lean Elab Tactic in
+partial def collectIdents : Syntax → Array Name
+  | .ident _ _ n _ => #[n]
+  | .node _ _ args => args.foldl (fun a s => a ++ collectIdents s) #[]
+  | _ => #[]
+
+open Lean Elab Tactic in
+def hlsSimpTac (extraNames : List String) : TacticM Unit := do
+  let base : List String := ["stepClock", "updateRegs", "evalCombList", "evalExpr",
+    "nextRegVal", "asBit", "setSig", "muxE", "var", "cst"]
+  let cmd := "simp [" ++ String.intercalate ", " (base ++ extraNames) ++ "]"
+  match Lean.Parser.runParserCategory (← getEnv) `tactic cmd with
+  | .ok stx => evalTactic stx
+  | .error e => throwError e
+
+open Lean Elab Tactic in
+open Lean Elab Tactic in
+syntax (name := hls_simp_t) "hls_simp" ("[" ident,* "]")? : tactic
+
+open Lean Elab Tactic in
+elab_rules : tactic
+  | `(tactic| hls_simp [$ids:ident,*]) =>
+    hlsSimpTac (((ids : Array (TSyntax `ident)).toList.map
+      (fun i => i.getId.toString (escape := false))))
+  | `(tactic| hls_simp) =>
+    hlsSimpTac []
 
 /-- 相等比較（結果 1 bit，可作為 `muxE` 條件）。 -/
 def eqE (l r : CombExpr) : CombExpr := .bin .eq l r

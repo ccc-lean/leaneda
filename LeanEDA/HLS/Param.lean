@@ -7,21 +7,20 @@ LeanEDA / HLS — 證明自動化與參數化生成器（roadmap v0.7）
   任意級數管線 `pipeNStep`（附空閒保持定理）
 -/
 
+import Lean
 import LeanEDA.HLS.MicroArch
 import LeanEDA.HLS.Examples.Alu
+import LeanEDA.HLS.Examples.Counter
 
 namespace LeanEDA.HLS
 
-/-! ## hls_simp：標準 simp 套件（無額外引理版本；v0.8 擴充帶參數版） -/
-
-macro "hls_simp" : tactic =>
-  `(tactic| simp [stepClock, updateRegs, evalCombList, evalExpr, nextRegVal,
-      asBit, setSig, muxE, var, cst])
-
-/-- hls_simp 示範：狀態更新的基本性質以標準套件證明。 -/
-example (st : State) (id : SigId) (v : Σ w : Nat, BitVec w) :
-    setSig st id v id = some v := by
-  hls_simp
+/-- hls_simp 帶參數示範：counter8 reset 定理以標準套件 + 附加引理重證。 -/
+example (st : State) (cur : BitVec 8) (hcnt : st "cnt" = some ⟨8, cur⟩) :
+    ∃ st', stepClock counter8 st true = some st' ∧ st' "cnt" = some ⟨8, 0#8⟩ := by
+  refine ⟨setSig (setSig (setSig st "next_cnt" ⟨8, cur + 1#8⟩) "cnt_out" ⟨8, cur⟩)
+    "cnt" ⟨8, 0#8⟩, ?_, ?_⟩
+  · hls_simp [counter8, hcnt]
+  · simp [setSig]
 
 /-! ## bv_decide 自動化（roadmap v0.7 §7.1） -/
 

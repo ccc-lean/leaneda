@@ -36,6 +36,9 @@ def evalExpr (st : State) : CombExpr → Option (Σ w : Nat, BitVec w)
       | .xor => some ⟨w1, lv ^^^ rv'⟩
       | .eq  => some ⟨1, if lv == rv' then 1#1 else 0#1⟩
       | .ult => some ⟨1, if BitVec.ult lv rv' then 1#1 else 0#1⟩
+      | .mul => some ⟨w1, lv * rv'⟩
+      | .shl => some ⟨w1, lv <<< rv'.toNat⟩
+      | .lshr => some ⟨w1, lv >>> rv'.toNat⟩
     else
       none
   | .zext e nw => do
