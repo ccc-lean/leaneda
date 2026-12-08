@@ -284,7 +284,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   精化定理 `dfgRTL_refine`：在 ASAP 排程的 cycle 下，第 t 週期節點暫存器值 == 順序語義的值（t ≥ cycle(n)）。
   以 `validSchedule` 作為依賴時序的來源（節點 cycle 嚴格大於依賴的 cycle）。
   前提：運算為算術 / 位元運算（不含 eq / ult，寬度一致）、輸入名不與節點目標衝突。
-- [ ] **v1.4.2 CLI：通用模組向量**：`leaneda vectors <module>` 對任意已註冊模組以 IR 語義產生期望輸出
+- [x] **v1.4.2 CLI：通用模組向量**：`leaneda vectors <module>` 對任意已註冊模組以 IR 語義產生期望輸出
   （目前僅 counter8）。
 - [ ] **v1.4.3 SVA 產生（最小集）**：由 `RtlModule` 的 ready/valid 介面產生 valid 穩定性斷言文字；
   不入 TCB，附於輸出並註明為檢查用途。

@@ -2,6 +2,21 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.4.2] — CLI 通用模組向量與共模擬
+
+### 新增（`LeanEDA/HLS/Vectors.lean`）
+- `simVectors`：對任意 `RtlModule` 以 IR 語義逐週期模擬（確定性激勵、第 0 週期 reset），輸出 rst、輸入、輸出（邊緣前取樣）。
+- `renderVectors` / `renderTb`：渲染 `<name>.vectors` 與 SystemVerilog 測試平台（`<name>_tb.sv`，比對輸出並印出 `VECTORS PASS/FAIL`）。
+
+### 變更
+- `leaneda vectors [name ...]`：對全部範例（或指定名稱）產生向量與測試平台（取代僅限 counter8 的舊流程）。
+- `scripts/cosim.sh`：`leaneda emit` → `veryl build` → iverilog 逐一共模擬，14 個範例全部 PASS。
+- `.gitignore`：忽略 `build/sim/tb_*` 編譯產物。
+
+### 驗證
+- 反例：竄改期望值後 testbench 回報 `MISMATCH` 與 `VECTORS FAIL`。
+- 注意：取樣規則假設 Veryl 產生的 SV 與 IR 語義一致；此為共模擬抽查，不構成 Lean 證明（與 §4.2 LEC 同性質）。
+
 ## [v1.4.1] — 排程 DFG → 流水化 RTL 降階
 
 ### 新增（`LeanEDA/HLS/SchedRTL.lean`）
