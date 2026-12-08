@@ -65,4 +65,20 @@ theorem pipeN_fill {w : Nat} (N : Nat) (ss : List (RegStage w)) (hlen : ss.lengt
   obtain ⟨p, hp, rfl⟩ := List.mem_map.1 (List.mem_reverse.1 (List.mem_of_mem_take hs))
   exact hall p hp
 
+/--
+串流式 N 級延遲定理（roadmap §3.2）：餵入 L ≥ N 筆後，末級內容 == 第 L-N 筆輸入（即延遲 N 拍）。
+-/
+theorem pipeN_delay {w : Nat} (N : Nat) (ss : List (RegStage w)) (hlen : ss.length = N)
+    (ins : List (Bool × BitVec w)) (hN : N ≤ ins.length) (hpos : 1 ≤ N) (dflt : RegStage w) :
+    (pipeNFold ins ss).getD (N - 1) dflt = stageOf (ins.getD (ins.length - N) (false, 0#w)) := by
+  rw [pipeN_stream N ss hlen ins hN]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_take, if_pos (by omega)]
+  rw [List.getElem?_reverse (by simp only [List.length_map]; omega)]
+  simp only [List.length_map]
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map]
+  have hidx : ins.length - 1 - (N - 1) = ins.length - N := by omega
+  rw [hidx]
+  have hlt : ins.length - N < ins.length := by omega
+  simp [List.getElem?_eq_getElem hlt]
+
 end LeanEDA.HLS

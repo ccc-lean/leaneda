@@ -6,6 +6,7 @@ LeanEDA / HLS — 握手斷言產生（roadmap v1.4.3，最小集）
   `X_valid && !X_ready |=> X_valid`；若有資料埠 `X_d` / `X_data`（輸出），另加
   `X_valid && !X_ready |=> $stable(X_d)`。
 - 輸入側通道 `X_valid`（輸入）+ `X_ready`（輸出）：環境的義務（假設），僅列為註解，不作為斷言（模擬激勵不保證遵守）。
+- 重置斷言（v1.4+ §4.2）：`rst |=> !X_valid`（重置後輸出 valid 為 0）。
 
 斷言檢查模組與 testbench 之外的 DUT 同埠連接，由 Verilator（`--assert`）執行。
 Lean 端：`regStage_hold`（regStageRTL 單步保持 valid 與資料，對應上述斷言）。
@@ -58,7 +59,8 @@ def svPortDecls (m : RtlModule) : List String :=
 /-- 斷言檢查模組（SystemVerilog）。 -/
 def svaChecker (m : RtlModule) : String :=
   let asserts := (outChannels m).flatMap (fun (v, r, d) =>
-    [s!"  assert property (@(posedge clk) disable iff (rst) ({v} && !{r}) |=> {v});"]
+    [s!"  assert property (@(posedge clk) rst |=> !{v});",
+     s!"  assert property (@(posedge clk) disable iff (rst) ({v} && !{r}) |=> {v});"]
     ++ (match d with
         | some dn => [s!"  assert property (@(posedge clk) disable iff (rst) ({v} && !{r}) |=> $stable({dn}));"]
         | none => []))

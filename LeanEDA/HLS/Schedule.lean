@@ -222,4 +222,32 @@ example : topoUnique
       { target := "t2", op := .add, lhs := "a", rhs := "b" } ] = false := by
   decide
 
+/-! ## 偵測器完整性（roadmap v1.3+ §2.3） -/
+
+/-- 偵測器正確性（ok ⇒ 無衝突）：`bindingOk = true` 時，同功能單元的不同節點必處於不同 cycle。 -/
+theorem bindingOk_sound (sched : List (SigId × Nat)) (bind : List Binding)
+    (h : bindingOk sched bind = true) (b1 b2 : Binding) (h1 : b1 ∈ bind) (h2 : b2 ∈ bind)
+    (hu : b1.unit = b2.unit) (hn : b1.node ≠ b2.node) :
+    cycleOf sched b1.node ≠ cycleOf sched b2.node := by
+  unfold bindingOk at h
+  rw [List.all_eq_true] at h
+  have hb := List.all_eq_true.1 (h b1 h1) b2 h2
+  simp only [bne_iff_ne, ne_eq, beq_iff_eq, Bool.or_eq_true, decide_eq_true_eq] at hb
+  rcases hb with ((hne | heq) | hc)
+  · exact absurd hu hne
+  · exact absurd heq hn
+  · exact hc
+
+/-- 偵測器完備性（衝突 ⇒ 偵測到）：存在同單元、不同節點、同 cycle 的一對，則 `bindingOk = false`。 -/
+theorem bindingOk_complete (sched : List (SigId × Nat)) (bind : List Binding)
+    (b1 b2 : Binding) (h1 : b1 ∈ bind) (h2 : b2 ∈ bind)
+    (hu : b1.unit = b2.unit) (hn : b1.node ≠ b2.node)
+    (hc : cycleOf sched b1.node = cycleOf sched b2.node) :
+    bindingOk sched bind = false := by
+  unfold bindingOk
+  rw [Bool.eq_false_iff]
+  intro h
+  have := bindingOk_sound sched bind h b1 b2 h1 h2 hu hn
+  exact this hc
+
 end LeanEDA.HLS

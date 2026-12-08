@@ -9,6 +9,7 @@ LeanEDA / HLS — 定界迴圈 IR（roadmap v1.2 §2.1）
 
 import LeanEDA.HLS.DSL
 import LeanEDA.HLS.Printer
+import LeanEDA.HLS.Fsm
 
 namespace LeanEDA.HLS
 
@@ -152,6 +153,71 @@ theorem loopAccRTL_refine {w cw : Nat} (total : Nat) (acc : BitVec w) (x : BitVe
   · hls_simp [loopAccRTL, ofNat_succ, addE, ultE, eqE, hacc, hx, hcnt, hdone, hult,
       BitVec.ofBool, beq_iff_eq]
   · simp [setSig]
+  · simp [setSig]
+  · simp [setSig]
+
+/-! ## 泛用 body 降階（roadmap v1.3+ §2.1）：body 為任意 CombExpr（讀 acc_r 與 x） -/
+
+/-- 迴圈 RTL，累積器的下一值為任意組合運算式 `body`（讀 acc_r、x）。 -/
+def loopBodyRTL (w cw : Nat) (total : Nat) (body : CombExpr) : RtlModule where
+  name := "loop_body"
+  syncReset := true
+  ports := [
+    { name := "x", width := w, dir := .input },
+    { name := "done", width := 1, dir := .output },
+    { name := "acc_out", width := w, dir := .output }
+  ]
+  combLogic := [
+    { target := "done", expr := var "done_r" },
+    { target := "acc_out", expr := var "acc_r" }
+  ]
+  regs := [
+    { name := "acc_r", width := w, resetVal := 0#w,
+      nextExpr := body,
+      enable := some (muxE (var "done_r") (cst 0#1)
+        (ultE (var "cnt_r") (cst (BitVec.ofNat cw total)))) },
+    { name := "cnt_r", width := cw, resetVal := 0#cw,
+      nextExpr := addE (var "cnt_r") (cst 1#cw),
+      enable := some (muxE (var "done_r") (cst 0#1)
+        (ultE (var "cnt_r") (cst (BitVec.ofNat cw total)))) },
+    { name := "done_r", width := 1, resetVal := 0#1,
+      nextExpr := muxE (var "done_r") (cst 1#1)
+        (eqE (addE (var "cnt_r") (cst 1#cw)) (cst (BitVec.ofNat cw total))) }
+  ]
+
+/-- 累加器迴圈是泛用 body 的特例（body = acc_r + x）：暫存器定義式相同。 -/
+theorem loopAccRTL_regs_eq (w cw total : Nat) :
+    (loopAccRTL w cw total).regs = (loopBodyRTL w cw total (addE (var "acc_r") (var "x"))).regs := by
+  rfl
+
+/--
+泛用 body 的單步精化：若 body 只讀 acc_r / x，且其值為語義函數 `f acc x`，
+則單步後 acc_r == `f acc x`，cnt 與 done 的行為同 `loopAccRTL_refine`。
+-/
+theorem loopBodyRTL_refine {w cw : Nat} (total : Nat) (body : CombExpr)
+    (f : BitVec w → BitVec w → BitVec w) (acc : BitVec w) (x : BitVec w) (cnt : Nat) (st : State)
+    (hbs : ∀ k ∈ sigsRead body, k = "acc_r" ∨ k = "x")
+    (hacc : st "acc_r" = some ⟨w, acc⟩) (hx : st "x" = some ⟨w, x⟩)
+    (hbody : evalExpr st body = some ⟨w, f acc x⟩)
+    (hcnt : st "cnt_r" = some ⟨cw, BitVec.ofNat cw cnt⟩)
+    (hdone : st "done_r" = some ⟨1, BitVec.ofBool false⟩)
+    (hult : (BitVec.ofNat cw cnt).ult (BitVec.ofNat cw total) = true) :
+    ∃ st', stepClock (loopBodyRTL w cw total body) st false = some st' ∧
+      st' "acc_r" = some ⟨w, f acc x⟩ ∧
+      st' "cnt_r" = some ⟨cw, BitVec.ofNat cw cnt + BitVec.ofNat cw 1⟩ := by
+  have hcong : evalExpr (setSig (setSig st "done" ⟨1, 0#1⟩) "acc_out" ⟨w, acc⟩) body
+      = evalExpr st body := by
+    refine evalExpr_congr _ _ body (fun k hk => ?_)
+    rcases hbs k hk with rfl | rfl
+    · rw [setSig_other _ _ _ _ (by decide), setSig_other _ _ _ _ (by decide)]
+    · rw [setSig_other _ _ _ _ (by decide), setSig_other _ _ _ _ (by decide)]
+  refine ⟨setSig (setSig (setSig (setSig (setSig st "done"
+    ⟨1, BitVec.ofBool false⟩) "acc_out" ⟨w, acc⟩)
+    "acc_r" ⟨w, f acc x⟩) "cnt_r" ⟨cw, BitVec.ofNat cw cnt + BitVec.ofNat cw 1⟩)
+    "done_r" ⟨1, BitVec.ofBool (BitVec.ofNat cw (cnt + 1) == BitVec.ofNat cw total)⟩,
+    ?_, ?_, ?_⟩
+  · hls_simp [loopBodyRTL, ofNat_succ, addE, ultE, eqE, hacc, hx, hcnt, hdone, hult,
+      BitVec.ofBool, beq_iff_eq, hcong, hbody]
   · simp [setSig]
   · simp [setSig]
 
