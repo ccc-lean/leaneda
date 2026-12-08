@@ -1,0 +1,14 @@
+module comb_stage (
+    clk: input clock,
+    rst: input reset,
+    in_valid: input logic,
+    in_d: input logic<8>,
+    out_valid: output logic,
+    out_d: output logic<8>
+) {
+
+    always_comb {
+        out_valid = in_valid;
+        out_d = (in_d ^ 8'd255);
+    }
+}

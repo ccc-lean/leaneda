@@ -40,6 +40,8 @@
 - `LeanEDA/HLS/PipeFill.lean`：`pipeNFold_eq`（串流閉式）、`pipeN_stream`（內容為最近 N 筆輸入）、`pipeN_fill`（N 筆 valid 後全級 valid）。
 - `LeanEDA/HLS/SkidRTL.lean`：skid buffer 的 RTL（`skidRtl`，主槽／側槽四個暫存器）與精化 `skidRtl_refine`（對應 `skidStep`）；Registry `skid`。
 - `LeanEDA/HLS/FsmHandshake.lean`：FSM 控制的握手資料路徑（`fsmBufRtl`，狀態由通用 FSM lowering 產生）、`fsmBufRtl_refine`、`fsmBuf_matches_regStage`；靜態死結／可達性檢查 `fsmBuf_hasExit` / `fsmBuf_no_unreachable` / `fsmBuf_closed`；Registry `fsm_buf`。
+- `LeanEDA/HLS/CombStageRTL.lean`：組合函數段的 RTL（`combStageRtl`）與 `combStageRtl_refine`（對應 `combStage` 的組合語義）；Registry `comb_stage8`。
+- `LeanEDA/HLS/CompOrder.lean`：組成資料路徑（FIFO4 → skid，握手耦合）的抽象順序保持定理 `comp_order`。RTL 層的組成未完成（見 roadmap §2.8 Q8）。
 - `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
 
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）

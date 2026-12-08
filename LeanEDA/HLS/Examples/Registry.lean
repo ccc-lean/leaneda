@@ -24,6 +24,7 @@ import LeanEDA.HLS.PipeRTL
 import LeanEDA.HLS.Fifo4RTL
 import LeanEDA.HLS.SkidRTL
 import LeanEDA.HLS.FsmHandshake
+import LeanEDA.HLS.CombStageRTL
 
 namespace LeanEDA.HLS.Registry
 
@@ -49,6 +50,7 @@ def examples : List (String × RtlModule) := [
   ("fifo4", fifo4Rtl 8),
   ("skid", skidRtl 8),
   ("fsm_buf", fsmBufRtl 8),
+  ("comb_stage8", combStageRtl 8 (.bin .xor (var "in_d") (cst 0xFF#8))),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

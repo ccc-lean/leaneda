@@ -19,6 +19,8 @@ import LeanEDA.HLS.PipeRTL
 import LeanEDA.HLS.Fifo4RTL
 import LeanEDA.HLS.SkidRTL
 import LeanEDA.HLS.FsmHandshake
+import LeanEDA.HLS.CombStageRTL
+import LeanEDA.HLS.CompOrder
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg
