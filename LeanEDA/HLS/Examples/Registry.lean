@@ -16,6 +16,7 @@ import LeanEDA.HLS.Examples.Alu
 import LeanEDA.HLS.Examples.Scheduled
 import LeanEDA.HLS.Examples.LeanCipher
 import LeanEDA.HLS.Examples.Fir
+import LeanEDA.HLS.Loop
 
 namespace LeanEDA.HLS.Registry
 
@@ -34,7 +35,8 @@ def examples : List (String × RtlModule) := [
   ("toggle_fsm", toggleRTL),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
-  ("fir4_sched", fir4Sched)
+  ("fir4_sched", fir4Sched),
+  ("loop_acc", loopAccRTL 8 4 10)
 ]
 
 /-- 取得可輸出的目標（層級模組先扁平化）。 -/

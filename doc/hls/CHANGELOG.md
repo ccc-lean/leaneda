@@ -2,6 +2,25 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.2.0] — 迴圈與記憶體
+
+### 新增
+- `LeanEDA.HLS.Loop`：
+  - `LoopState` / `loopStep` / `loopFold` 定界迴圈語義
+  - `loopFold_gen` / `loopFold_run` 執行定理（iterate + iterate_comm，歸納證明）
+  - `loopAccRTL` 累加器迴圈 RTL lowering + `loopAccRTL_refine` 單步精化
+  - `ofNat_succ` 計數器遞增引理
+- `LeanEDA.HLS.Memory` 擴充：雙埠記憶體 `memDPStep`（write-first 衝突語義）
+  + `memDP_noConflict` / `memDP_conflict` / `memDP_write_read` 定理 + `emitMemDP`。
+- `LeanEDA.HLS.Schedule` 擴充：`Binding` / `bindingOk` 綁定衝突偵測器（正反測試）、
+  `asapEntries` 排程項目視圖 + `asapEntries_head` 一般化引理
+  （頭節點 cycle == 1 + max 依賴 cycle）。
+
+### 修正
+- Printer：暫存器賦值 lowering 升級為 value × enable 雙 mux 展開
+  （`lowerAssignFull`，致能 mux 鏈正確展開為巢狀 if-else）。
+- Printer：`ult` 輸出更正為 Veryl 的 `<:` 運算子（`<` 為泛型符號）。
+
 ## [v1.1.0] — 語言表達力補全
 
 ### 新增

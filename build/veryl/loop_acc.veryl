@@ -1,0 +1,55 @@
+module loop_acc (
+    clk: input clock,
+    rst: input reset,
+    x: input logic<8>,
+    done: output logic,
+    acc_out: output logic<8>
+) {
+    var acc_r: logic<8>;
+    var cnt_r: logic<4>;
+    var done_r: logic;
+
+    always_comb {
+        done = done_r;
+        acc_out = acc_r;
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            acc_r = 8'd0;
+        } else {
+            if done_r {
+                // hold (acc_r)
+            } else {
+                if (cnt_r <: 4'd10) {
+                acc_r = (acc_r + x);
+                }
+            }
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            cnt_r = 4'd0;
+        } else {
+            if done_r {
+                // hold (cnt_r)
+            } else {
+                if (cnt_r <: 4'd10) {
+                cnt_r = (cnt_r + 4'd1);
+                }
+            }
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            done_r = 1'd0;
+        } else {
+            if done_r {
+                done_r = 1'd1;
+            } else {
+                done_r = ((cnt_r + 4'd1) == 4'd10);
+            }
+        }
+    }
+}

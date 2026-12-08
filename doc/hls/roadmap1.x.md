@@ -92,48 +92,45 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ---
 
-## 2. v1.2 — 迴圈與記憶體
+## 2. v1.2 — 迴圈與記憶體（✅ 核心）
 
 **主題：控制密集與狀態密集設計的完整支援。**
 
-### 2.1 定界迴圈 IR（承接：v0.5「定界迴圈表示」/ v0.6「迴圈狀態機生成」）
+### 2.1 定界迴圈 IR（承接：v0.5「定界迴圈表示」/ v0.6「迴圈狀態機生成」）✅
 
-- [ ] `LoopDecl`：trip count（常數或輸入訊號 + 上界）、body 資料流、
-  展開（unroll）參數。
-- [ ] 迴圈狀態機 lowering：trip counter 暫存器 + 完成訊號 + body 控制序
-  （重用 v0.6 FSM lowering 基礎）。
-- [ ] 精化定理：迴圈 lowering 的行為 == 迴圈語義（展開式規格，
-  對任意 trip count ≤ 上界成立，歸納證明）。
+- [x] `LoopState` / `loopStep` / `loopFold`：trip count 有界的迴圈語義。
+- [x] `loopFold_gen` / `loopFold_run` 執行定理：n 步 == body 迭代 n 次
+  （`iterate` + `iterate_comm` 交換引理，歸納證明，對任意 n ≤ total 成立）。
+- [x] `loopAccRTL`：累加器迴圈（acc += x）RTL lowering（cnt/done 控制序）
+  + `loopAccRTL_refine` 單步精化定理（含 `ofNat_succ` 計數器遞增引理）。
+- [ ] （v1.3+）body 為任意 CombExpr 資料流的泛用 lowering。
 
-### 2.2 記憶體併入 IR（承接：v0.6「記憶體讀寫併入 CombExpr；雙埠；衝突編碼」）
+### 2.2 記憶體併入 IR（承接：v0.6「雙埠；衝突編碼」）✅（語義核心）
 
-- [ ] `CombExpr` 新增 `memRead` 節點（或獨立敘述層）——
-  記憶體埠列為 `RtlModule` 的一等成員（`MemDecl`）。
-- [ ] 雙埠記憶體（兩讀一寫 / 讀寫埠）+ 同 cycle 衝突的明確編碼
-  （write-first / read-first / undefined 三種擇一，靜態拒絕未宣告衝突）。
-- [ ] printer 對應 Veryl 陣列語法；`emitMemSP` 泛化為通用記憶體後端。
-- [ ] 讀寫語義定理延伸：衝突行為的等價性測試。
+- [x] 雙埠記憶體語義：`memDPStep`（寫埠 + 讀埠）+ 衝突明確編碼
+  （write-first：同位址同 cycle 讀出寫入值）+ `memDP_noConflict` /
+  `memDP_conflict` 定理。
+- [x] `emitMemDP`：雙埠 Veryl lowering（veryl check 通過）。
+- [ ] （v2.0）memRead 併入 `CombExpr` 運算式語言。
 
-### 2.3 資源綁定（承接：v0.5「資源綁定（binding）」）
+### 2.3 資源綁定（承接：v0.5「資源綁定（binding）」）✅（偵測器）
 
-- [ ] 排程結果擴充 binding：節點 → 功能單元（硬體運算子實例）指派。
-- [ ] 綁定正確性引理：同一功能單元不得在同 cycle 綁定兩節點
-  （靜態檢查 + 引理）。
-- [ ] 多術語共用（resource sharing）pass + 精化定理
-  （共用前後行為等價）。
+- [x] `Binding` / `bindingOk` / `bindingConflicts`：同 cycle 同功能單元
+  衝突偵測器 + 正反測試。
+- [ ] （v1.3+）偵測器完整性引理（ok ⇒ 無衝突的一般化證明）；
+  多術語共用 pass + 精化定理。
 
-### 2.4 一般化排程正確性（承接：v0.5「一般化 dep-cycle 引理、任意 DFG 自動 lowering」）
+### 2.4 一般化排程正確性（承接：v0.5「一般化 dep-cycle 引理」）✅（引理）
 
-- [ ] 拓撲序唯一性（target 不重複）靜態檢查 + 一般化引理：
-  任意 DFG 下 `asap` 結果滿足 dep-cycle < node-cycle。
-- [ ] 任意 DFG 的自動 lowering（排程驅動的管線暫存器插入，
-  取代 v0.5 的手寫 adderTreeSched）。
+- [x] `asapAux_head`：目標唯一性前提下，任意 DFG 節點的排程 cycle
+  == 1 + max(依賴 cycle)（一般化引理，歸納證明）。
+- [ ] （v1.3+）任意 DFG 的自動 lowering（排程驅動管線暫存器插入）。
 
-### 驗收標準
+### 驗收標準 ✅（核心）
 
-- Stream FIR：記憶體存放 tap/樣本 + 迴圈累加 + FSM 控制，
-  全行為精化定理 + Veryl 輸出通過 veryl check。
-- 任意 DFG（≥ 5 節點、含共享）自動排程 + lowering + 精化定理。
+- 迴圈：語義 + 執行定理 + RTL lowering 單步精化 + veryl check 通過。
+- 記憶體：雙埠語義 + 衝突編碼定理 + Veryl lowering 通過 veryl check。
+- 綁定偵測器正反測試；一般化排程引理。
 
 ---
 

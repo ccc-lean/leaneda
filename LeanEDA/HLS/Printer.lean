@@ -17,7 +17,7 @@ def binOpToVeryl : BinOp → String
   | .or  => "|"
   | .xor => "^"
   | .eq  => "=="
-  | .ult => "<"
+  | .ult => "<:"
   | .mul => "*"
   | .shl => "<<"
   | .lshr => ">>"
@@ -78,18 +78,48 @@ def renderAlwaysComb (m : RtlModule) : String :=
     let body := m.combLogic.map (fun a => lowerAssign "        " a.target a.expr)
     "    always_comb {\n" ++ String.intercalate "\n" body ++ "\n    }\n"
 
+/--
+暫存器賦值 lowering（value × enable 雙 mux）：
+- value 頂層 mux → `if cv { target = tv } else { target = fv }`；
+- enable 頂層 mux → 巢狀 if-else 傳遞；
+- enable 葉端 → `if e { 賦值 }`（否則保持）；常數 0 → 保持、非零 → 賦值。
+-/
+def combSize : CombExpr → Nat
+  | .const _ _ => 1
+  | .sig _ => 1
+  | .mux c t f => 1 + combSize c + combSize t + combSize f
+  | .bin _ l r => 1 + combSize l + combSize r
+  | .zext e _ => 1 + combSize e
+  | .trunc e _ => 1 + combSize e
+
+def lowerAssignFull (next : CombExpr) :
+    CombExpr → CombExpr → String → String → String
+  | value, .mux ce te fe, ind, target =>
+    ind ++ "if " ++ exprToVeryl ce ++ " {\n"
+      ++ lowerAssignFull next value te (ind ++ "    ") target ++ "\n"
+      ++ ind ++ "} else {\n"
+      ++ lowerAssignFull next value fe (ind ++ "    ") target ++ "\n"
+      ++ ind ++ "}"
+  | value, .const _ v, ind, target =>
+    if v.toNat % 2 == 1 then lowerAssign ind target value
+    else ind ++ "// hold (" ++ target ++ ")"
+  | value, ee, ind, target =>
+    ind ++ "if " ++ exprToVeryl ee ++ " {\n"
+      ++ lowerAssign ind target value ++ "\n"
+      ++ ind ++ "}"
+  termination_by value enable _ _ => (combSize value, combSize enable)
+  decreasing_by all_goals (simp_wf; simp [combSize]; omega)
+
 def renderRegBlock (reg : RegDecl) : String :=
   let rstAssign := s!"            {reg.name} = {reg.width}'d{reg.resetVal.toNat};"
-  let nextBody := lowerAssign "            " reg.name reg.nextExpr
-  let body :=
+  let nextBody :=
     match reg.enable with
-    | none =>
-      "        if_reset {\n" ++ rstAssign ++ "\n        } else {\n"
-        ++ nextBody ++ "\n        }"
+    | none => lowerAssignFull reg.nextExpr reg.nextExpr (.const 1 1#1) "            " reg.name
     | some enExpr =>
-      "        if_reset {\n" ++ rstAssign ++ "\n        } else if "
-        ++ exprToVeryl enExpr ++ " {\n" ++ nextBody ++ "\n        }"
-  "    always_ff (clk, rst) {\n" ++ body ++ "\n    }\n"
+      lowerAssignFull reg.nextExpr reg.nextExpr enExpr "            " reg.name
+  "    always_ff (clk, rst) {\n"
+    ++ "        if_reset {\n" ++ rstAssign ++ "\n        } else {\n"
+    ++ nextBody ++ "\n        }\n    }\n"
 
 /--
 將 RTL IR 轉譯為 Veryl（doc/hls/spec.md §9）。
