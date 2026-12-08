@@ -81,6 +81,6 @@ def main (args : List String) : IO UInt32 := do
   | "sva" :: rest => genSva ("build" / "sim") rest
   | ["mem"] => genMem ("build" / "sim")
   | "vectors" :: rest =>
-    let cycles := 64
+    let cycles := 256
     genVectors ("build" / "sim") rest cycles
   | _ => IO.println usage; return 1
