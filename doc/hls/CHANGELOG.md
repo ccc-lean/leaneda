@@ -2,6 +2,15 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.7] — 證明自動化與參數化
+
+### 新增
+- `LeanEDA.HLS.Param`：
+  - `hls_simp` tactic（標準 simp 套件）
+  - `bv_decide` 整合：`aluMux_eq_spec` + `alu8_refine_bv` 全鏈路定理
+  - `counterOf w` 任意位寬計數器 + 參數化 reset / 遞增定理
+  - `pipeNStep` / `pipeN_idle` 任意級數管線 + 空閒保持定理（雙重歸納）
+
 ## [v0.6] — FSM IR 與記憶體模型
 
 ### 新增

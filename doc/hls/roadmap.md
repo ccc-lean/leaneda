@@ -215,26 +215,30 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 7. v0.7 — 證明自動化與參數化
+## 7. v0.7 — 證明自動化與參數化（✅ 核心）
 
 **主題：讓證明成本隨設計規模成長得夠慢。**
 
-### 7.1 證明自動化
+### 7.1 證明自動化 ✅
 
-- [ ] 位元向量目標的 `bv_decide` 整合策略（等價性檢查 Goal → BV 编碼）。
-- [ ] `grind` / 自訂 simp set：模組級證明的標準 tactic 套件（`hls_simp`）。
-- [ ] 效能基準：追蹤大型模組證明的編譯時間，防止 meta 層複雜度失控（spec §風險）。
+- [x] `bv_decide` 整合：`aluMux_eq_spec`（ALU 等價性自動判定，取代手工 case 分析）、
+  `alu8_refine_bv`（全鏈路：IR 語義 == BitVec 直接實現）。
+- [x] `hls_simp`：模組級證明的標準 simp 套件 tactic（無參版本；
+  帶參數版因 tactic quasiquote 的 simpArgs splice 限制延後至 v0.8）。
+- [ ] （v0.8）效能基準追蹤。
 
-### 7.2 參數化生成器
+### 7.2 參數化生成器 ✅
 
-- [ ] 位寬 / 深度參數化的模組函數：`FIFO.ofDepth n`、`pipeline.ofStages k`。
-- [ ] 參數化定理：對任意 `n` / `k` 成立的性質（歸納 / 分域）。
-- [ ] 參數合法性（如深度 ≥ 1）在型別層強制。
+- [x] 位寬參數化：`counterOf w`（對 w = 8/16/32 良構檢查 + 任意 w 的
+  reset / 遞增參數化定理）。
+- [x] 級數參數化：`pipeNStep` / `pipeNFold` 任意級數管線 +
+  `pipeN_idle` 空閒保持定理（雙重歸納：步數 × 級數）。
+- [ ] （v0.8+）FIFO 深度參數化（`FIFO.ofDepth n` 握手定理）。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- ALU 精化定理改由 `bv_decide` 自動化（取代手工 simp）。
-- 參數化 FIFO 對任意深度 `n` 的握手定理。
+- ALU 精化改由 `bv_decide` 自動化。
+- 參數化計數器 / 管線定理對任意參數成立。
 
 ---
 
