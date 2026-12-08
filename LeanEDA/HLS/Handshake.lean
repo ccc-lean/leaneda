@@ -64,8 +64,10 @@ structure Skid (w : Nat) where
 def skidInReady {w : Nat} (s : Skid w) : Bool := !s.skid.v
 
 /-- 單步。 -/
-def skidStep {w : Nat} (inValid : Bool) (din : BitVec w) (outReady : Bool)
+def skidStep {w : Nat} (inValid' : Bool) (din : BitVec w) (outReady : Bool)
     (s : Skid w) : Skid w :=
+  -- 接受條件為 valid ∧ in_ready（in_ready = !skid.v）；in_ready 為假時不得轉移（v1.4.5 修正）。
+  let inValid := inValid' && !s.skid.v
   let fire := s.main.v && outReady
   let main' :=
     if fire then

@@ -143,7 +143,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 |---|---|---|
 | Q1 §2.2 記憶體併入 IR | 小深度記憶體以暫存器陣列降階為 `RtlModule`（`memRegsRTL`）；精化 `memRegsRTL_refine` 對應 `memWrite`/`memRead`；`memRead` 本身仍非 `CombExpr` 原語（v2.0） | 待辦 |
 | Q2 §3.1 參數化 FIFO | `fifoN` 的順序定理（輸出序列 == 輸入序列）、空時不出、滿時不收（已有容量／背壓）；`fifo2` 與 `fifoN 2` 的一致性 | 完成（`FifoOrder.lean`：`fifoN_order`（輸出為被接受輸入的前綴、佇列為後綴）、`fifoN_inv_run`、`fifo2_abs_step` 與不變式保持 `fifo2_inv_step`） |
-| Q3 §3.2 skid buffer / combStage | skid 的 in_ready 不依賴 out_ready（已有 `skidInReady`，補成組合路徑無關的定理）；`combStage` 精化 | 待辦 |
+| Q3 §3.2 skid buffer / combStage | skid 的 in_ready 不依賴 out_ready（已有 `skidInReady`，補成組合路徑無關的定理）；`combStage` 精化 | 完成（`SkidOrder.lean`：`skid_order_step`、`skid_inv_step`、`skid_inReady_no_comb_path`；`combStage_refine` 於 Handshake 已為定義即引理）。**修正**：`skidStep` 原本在 in_ready 為假時仍接受 in_valid（會重複傳送），現以 `inValid ∧ !skid.v` 閘控 |
 | Q4 §3.5 pipeN_fill | 全空 N 級管線餵入 n 個 valid 資料後全滿（輸入串流形式）；`pipeNFold` 上的定理 | 待辦 |
 | Q5 §3.3 管線 RTL 降階 | `pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_refine` 對應 `pipeNFold` | 待辦 |
 | Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 待辦（可能跳過） |

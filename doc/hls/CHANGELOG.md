@@ -25,6 +25,17 @@
 - §4.2 LEC 抽查：需要與 IR 獨立的第二 netlist，IR 本身不是 netlist；以 cosim（v1.4.2）的抽樣等價檢查代替。
 - §4.2 綜合報告 JSON：沒有既定輸入來源與 schema，無法驗收。
 
+## [v1.4.7] — FIFO 順序、skid 修正與記憶體／管線補完（§2.8）
+
+### 修正（行為變更）
+- `skidStep`：in_ready（= !skid.v）為假時仍接受 in_valid，轉移發生於 ready=0 的拍，producer 重送會造成重複。
+  現以 `inValid ∧ !skid.v` 閘控（與 regStage 的 v1.4.3 修正同類）。反例以 `#eval` 驗證（修正前 `[2,3]`，修正後 `[2]`）。
+
+### 新增
+- `LeanEDA/HLS/FifoOrder.lean`：`fifoN_order`（輸出為被接受輸入序列的前綴、佇列為後綴）、`fifoN_inv_run`、
+  `fifoN_no_pop_when_empty`、`fifo2_abs_step`（fifo2 與 fifoN 2 一致；前提 r1v → r0v）、`fifo2_inv_step`。
+- `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
+
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
 
 ### 新增
