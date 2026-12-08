@@ -11,12 +11,13 @@ LeanEDA CLI（roadmap v0.9）
 import LeanEDA
 import LeanEDA.HLS.Examples.Registry
 import LeanEDA.HLS.Vectors
+import LeanEDA.HLS.Sva
 
 open LeanEDA.HLS
 open LeanEDA.HLS.Registry
 
 def usage : String :=
-  "usage: leaneda [emit|check|report|vectors [name ...]]"
+  "usage: leaneda [emit|check|report|vectors [name ...]|sva [name ...]]"
 
 /-- 全部範例（或指定名稱）的共模擬向量與測試平台（roadmap v1.4.2）。 -/
 def genVectors (dir : System.FilePath) (only : List String) (cycles : Nat) : IO UInt32 := do
@@ -36,12 +37,32 @@ def genVectors (dir : System.FilePath) (only : List String) (cycles : Nat) : IO 
           IO.println s!"wrote {fname}.vectors ({rows.length} cycles) and {fname}_tb.sv"
   return ok
 
+/-- 握手斷言檢查模組與其測試平台（roadmap v1.4.3）；僅對含輸出側 valid/ready 通道的範例產生。 -/
+def genSva (dir : System.FilePath) (only : List String) : IO UInt32 := do
+  IO.FS.createDirAll dir
+  let mut n : Nat := 0
+  for (fname, mod) in examples do
+    if only.isEmpty || only.contains fname then
+      let target? := if mod.insts.isEmpty then some mod else flattenModule moduleLib mod
+      match target? with
+      | none => IO.eprintln s!"flatten failed: {fname}"
+      | some m =>
+        if (outChannels m).isEmpty then continue
+        IO.FS.writeFile (dir / s!"{m.name}_sva.sv") (svaChecker m)
+        IO.FS.writeFile (dir / s!"{fname}_sva_tb.sv")
+          (renderTb m fname ("leaneda_examples_" ++ m.name) (some (m.name ++ "_sva")))
+        IO.println s!"wrote {m.name}_sva.sv and {fname}_sva_tb.sv"
+        n := n + 1
+  if n == 0 then IO.eprintln "no valid/ready output channels found"; return 1
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["emit"] => Registry.emitAllTo ("build" / "veryl"); IO.println "emitted examples to build/veryl"; return 0
   | ["check"] => Registry.checkAll
   | ["report"] => Registry.reportAll; return 0
+  | "sva" :: rest => genSva ("build" / "sim") rest
   | "vectors" :: rest =>
-    let cycles := 16
+    let cycles := 64
     genVectors ("build" / "sim") rest cycles
   | _ => IO.println usage; return 1

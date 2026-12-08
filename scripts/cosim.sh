@@ -9,9 +9,9 @@ lake build leaneda
 cd build/sim
 fail=0
 for tb in *_tb.sv; do
+  case "$tb" in *_sva_tb.sv) continue ;; esac
   n=${tb%_tb.sv}
-  iverilog -g2012 -o "tb_$n" "$tb" "../veryl/$n.sv"
-  if vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
+  if iverilog -g2012 -o "tb_$n" "$tb" "../veryl/$n.sv" && vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
     echo "PASS $n"
   else
     echo "FAIL $n"; fail=1

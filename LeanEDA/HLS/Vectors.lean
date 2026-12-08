@@ -19,7 +19,7 @@ namespace LeanEDA.HLS
 def enumL {α : Type} (xs : List α) : List (Nat × α) := (List.range xs.length).zip xs
 
 /-- 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w）。 -/
-def stimVal (t i w : Nat) : Nat := (t * 37 + i * 101 + 13) % (2 ^ w)
+def stimVal (t i w : Nat) : Nat := ((t + 1) * (2 * i + 3) * 2654435761 + i * 7919) / 65536 % (2 ^ w)
 
 /-- 十六進位字串（無前綴）。 -/
 def hexStr (n : Nat) : String := String.mk (Nat.toDigits 16 n)
@@ -69,7 +69,7 @@ def renderVectors (rows : List (List Nat)) : String :=
   String.intercalate "\n" (rows.map (fun r => String.intercalate " " (r.map hexStr))) ++ "\n"
 
 /-- 測試平台（SystemVerilog）：檔案基底名 `base`（向量檔 `base.vectors`、模組 `base_tb`），DUT 模組名 `dutName`。 -/
-def renderTb (m : RtlModule) (base dutName : String) : String :=
+def renderTb (m : RtlModule) (base dutName : String) (checker : Option String := none) : String :=
   let ins := m.ports.filter (fun p => p.dir == .input)
   let outs := m.ports.filter (fun p => p.dir == .output)
   let rng (w : Nat) : String := s!"[{w}-1:0]"
@@ -90,7 +90,11 @@ def renderTb (m : RtlModule) (base dutName : String) : String :=
      "  logic clk = 0;",
      "  logic rst;",
      "  logic rst_t;"] ++ inDecl ++ outDecl ++ tmpIn ++ tmpOut ++
-    [s!"  {dutName} dut (.clk(clk), .rst(rst), {String.intercalate ", " conns});",
+    [s!"  {dutName} dut (.clk(clk), .rst(rst), {String.intercalate ", " conns});"] ++
+    (match checker with
+     | some cn => [s!"  {cn} chk (.clk(clk), .rst(rst), {String.intercalate ", " conns});"]
+     | none => []) ++
+    [
      "  always #5 clk = ~clk;",
      "  integer tb_fd;",
      "  integer tb_code;",

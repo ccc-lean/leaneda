@@ -2,6 +2,27 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.4.3] — 握手斷言（最小集）與 regStage 接受條件修正
+
+### 修正（行為變更）
+- `regStageStep`：接受條件由 `s.v && outReady` 改為 `!s.v || outReady`（即 `in_ready`）。先前空暫存器永遠不接受輸入，
+  導致 `reg_stage` 的 `out_valid` 恆為 0。`regStageRTL` 的 next 同步修正：`r_v' = r_v ? (out_ready ? in_valid : 1) : in_valid`，
+  資料暫存器同理。
+- 回歸：`regStage_accept_empty`（空暫存器接受輸入）；`regStageRTL_refine` 與 `regStage_hold` 仍成立。
+- 注意：先前的共模擬（v1.4.2）以相同（有缺陷的）IR 為期望值，無法發現此問題——這是規格層級的錯誤，需由語義性質檢查發現。
+  FIFO2（`fifo2Step`）與三級管線（`pipe3Step`）經檢視無相同問題。
+
+### 新增（`LeanEDA/HLS/Sva.lean`）
+- `svaChecker`：對輸出側 `X_valid`（輸出）+ `X_ready`（輸入）通道產生 `assert property`：
+  `X_valid && !X_ready |=> X_valid`；有資料埠 `X_d` 時加 `|=> $stable(X_d)`。輸入側通道的環境義務僅列為註解。
+- `regStage_hold`：Lean 端證明 regStageRTL 在 `r_v = 1, out_ready = 0` 時單步保持 valid 與資料。
+- `leaneda sva [name ...]` 與 `scripts/sva.sh`：產生斷言模組與測試平台，以 Verilator `--binary --timing --assert` 執行。
+  reg_stage：通過；竄改斷言（`|=> !out_valid`）時回報 `Assertion failed`。
+
+### 變更
+- 向量激勵改為雜湊式（每通道獨立），預設 64 週期；先前 `in_valid` 與 `out_ready` 的奇偶相關使停頓情境無法覆蓋。
+- `scripts/cosim.sh` 排除 `*_sva_tb.sv`，14 個範例全部 PASS。
+
 ## [v1.4.2] — CLI 通用模組向量與共模擬
 
 ### 新增（`LeanEDA/HLS/Vectors.lean`）

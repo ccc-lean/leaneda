@@ -286,8 +286,10 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   前提：運算為算術 / 位元運算（不含 eq / ult，寬度一致）、輸入名不與節點目標衝突。
 - [x] **v1.4.2 CLI：通用模組向量**：`leaneda vectors <module>` 對任意已註冊模組以 IR 語義產生期望輸出
   （目前僅 counter8）。
-- [ ] **v1.4.3 SVA 產生（最小集）**：由 `RtlModule` 的 ready/valid 介面產生 valid 穩定性斷言文字；
+- [x] **v1.4.3 SVA 產生（最小集）**：由 `RtlModule` 的 ready/valid 介面產生 valid 穩定性斷言文字；
   不入 TCB，附於輸出並註明為檢查用途。
+  附帶發現並修正：`regStageStep` / `regStageRTL` 的空暫存器（`v = false`）永遠不接受輸入（先前條件 `s.v && outReady`），
+  見 CHANGELOG v1.4.3。修正後以 `regStage_accept_empty` 回歸。
 - 延後（需外部工具或較大設計）：LEC 抽查管線、綜合報告 JSON 解析、API docgen、效能回歸 CI。
 
 

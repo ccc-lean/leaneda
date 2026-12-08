@@ -24,10 +24,13 @@ structure RegStage (w : Nat) where
   v : Bool
   d : BitVec w
 
-/-- 單步轉移：`s.v && outReady` 時輸出被取走並載入新值，否則保持。 -/
+/--
+單步轉移：`in_ready = !s.v || outReady` 時載入新值（`v := inValid`，無效則為空）；否則保持。
+（v1.4.3 修正：先前條件為 `s.v && outReady`，空暫存器永遠不接受輸入。）
+-/
 def regStageStep {w : Nat} (inValid : Bool) (din : BitVec w) (outReady : Bool)
     (s : RegStage w) : RegStage w :=
-  if s.v && outReady then
+  if !s.v || outReady then
     { v := inValid, d := din }
   else
     s
@@ -48,6 +51,11 @@ theorem regStage_stable {w : Nat} (s : RegStage w) (din : BitVec w) (h : s.v = t
 theorem regStage_backpressure {w : Nat} (s : RegStage w) (h : s.v = true) :
     regInReady s false = false := by
   simp [regInReady, h]
+
+/-- 空暫存器接受輸入（v1.4.3 回歸：先前版本此情形不載入）。 -/
+theorem regStage_accept_empty {w : Nat} (s : RegStage w) (din : BitVec w) (h : s.v = false) :
+    regStageStep true din false s = { v := true, d := din } := by
+  simp [regStageStep, h]
 
 /-! ## 深度 2 FIFO -/
 
@@ -175,10 +183,10 @@ def regStageRTL (w : Nat) : RtlModule where
   regs := [
     { name := "r_v", width := 1, resetVal := 0#1,
       nextExpr := muxE (var "r_v")
-        (muxE (var "out_ready") (var "in_valid") (var "r_v")) (var "r_v") },
+        (muxE (var "out_ready") (var "in_valid") (var "r_v")) (var "in_valid") },
     { name := "r_d", width := w, resetVal := 0#w,
       nextExpr := muxE (var "r_v")
-        (muxE (var "out_ready") (var "in_d") (var "r_d")) (var "r_d") }
+        (muxE (var "out_ready") (var "in_d") (var "r_d")) (var "in_d") }
   ]
 
 /-- 具體 8-bit 實例，供輸出驗證。 -/

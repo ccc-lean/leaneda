@@ -31,7 +31,7 @@ module reg_stage (
                     r_v = r_v;
                 }
             } else {
-                r_v = r_v;
+                r_v = in_valid;
             }
         }
     }
@@ -47,7 +47,7 @@ module reg_stage (
                     r_d = r_d;
                 }
             } else {
-                r_d = r_d;
+                r_d = in_d;
             }
         }
     }
