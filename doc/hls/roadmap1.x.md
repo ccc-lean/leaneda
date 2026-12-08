@@ -279,7 +279,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 4.0 分期（實作順序）
 
-- [ ] **v1.4.1 排程 DFG → 流水化 RTL 降階**（承接 §2.5.4 的延後項目）：
+- [x] **v1.4.1 排程 DFG → 流水化 RTL 降階**（承接 §2.5.4 的延後項目）：
   `dfgToRtl`：每個 DFG 節點降為一個暫存器，next = `op(lhs, rhs)`；
   精化定理 `dfgRTL_refine`：在 ASAP 排程的 cycle 下，第 t 週期節點暫存器值 == 順序語義的值（t ≥ cycle(n)）。
   以 `validSchedule` 作為依賴時序的來源（節點 cycle 嚴格大於依賴的 cycle）。

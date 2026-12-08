@@ -1,0 +1,40 @@
+module add_tree4_pipe (
+    clk: input clock,
+    rst: input reset,
+    a: input logic<8>,
+    b: input logic<8>,
+    c: input logic<8>,
+    d: input logic<8>,
+    y: output logic<8>
+) {
+    var t1: logic<8>;
+    var t2: logic<8>;
+    var t3: logic<8>;
+
+    always_comb {
+        y = t3;
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            t1 = 8'd0;
+        } else {
+            t1 = (a + b);
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            t2 = 8'd0;
+        } else {
+            t2 = (c + d);
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            t3 = 8'd0;
+        } else {
+            t3 = (t1 + t2);
+        }
+    }
+}

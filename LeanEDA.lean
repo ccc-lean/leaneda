@@ -12,6 +12,7 @@ import LeanEDA.HLS.Param
 import LeanEDA.HLS.Perf
 import LeanEDA.HLS.Loop
 import LeanEDA.HLS.Handshake
+import LeanEDA.HLS.SchedRTL
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg

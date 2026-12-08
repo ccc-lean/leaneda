@@ -2,6 +2,20 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.4.1] — 排程 DFG → 流水化 RTL 降階
+
+### 新增（`LeanEDA/HLS/SchedRTL.lean`）
+- `dfgToRtl df outNode W`：每個 DFG 節點降為一個暫存器（next = `op(lhs, rhs)`，reset 0）；輸出埠為 `outNode` 的組合別名（延遲一拍）。
+- 順序語義 `dfgRun` 與不動點引理 `dfgRun_fixed`、良好性 `dfgRun_good`、算術寬度保持 `arith_eval`。
+- 單步 `dfg_step`、單步保持 `step_ok`。
+- 精化定理 `dfgRTL_refine`：節點暫存器在 cycle(n) 週期後 == 順序語義值；輸出埠在 cycle(outNode) 後一拍 == 輸出值。
+  排程來源為 `asap`，依賴時序由 `asap_valid`（v1.3.1）提供。
+- 範例 `addTree4`（四輸入加法樹）：拓撲、排程、`validSchedule`、`checkModule`、`emitVeryl` 皆以 `decide` / `rfl` 驗證；
+  Registry 新增 `add_tree4_pipe`，`veryl check` 通過。
+
+### 前提（明列於定理）
+- 拓撲唯一（`topoUnique`）、運算為算術 / 位元（`arithOp`，不含 eq / ult）、寬度一致、輸入與節點目標不衝突、輸出名不與目標衝突且不被節點讀取。
+
 ## [v1.3.4] — 排程視圖清理
 
 ### 移除（實驗性 API）
