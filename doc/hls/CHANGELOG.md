@@ -12,7 +12,7 @@
 ### 偏差 / 註記
 - `asapEntries` 與 `asapAux` 未證明等價，`asapEntries` 加註 superseded（保留以維持已發佈引理）。
 - 排程結果降階為 RTL 留待 v1.4。
-- 文件 `roadmap1.x.md` §2.3 提及的 `asapAux_head` 在程式中不存在，待釐清（非本版引入）。
+- 文件 `roadmap1.x.md` §2.4（v1.2）提及的 `asapAux_head` 在程式中不存在，待釐清（非本版引入）。
 
 ## [v1.3.0] — 通用 FSM lowering
 
