@@ -134,6 +134,64 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ---
 
+## 2.5 — 架構審查後的修補與統一 lowering（v1.2.1 → v1.3.1）
+
+**來源：** 2026-12 對 HLS 設計的架構審查（結論：保留證明核心並繼續擴充，不整體重寫；
+先補共用 lowering 層，再加新控制風格）。以下每個子版本各自一個 commit，
+並在 CHANGELOG 記錄。
+
+**原則：** 每個子版本只做一類改動；行為改動必須附定理或可執行測試；
+不引入破壞性 API 變更（破壞性項目留給 §5 v2.0）。
+
+### 2.5.1 v1.2.1 — 編譯修補與誠實命名
+
+- [ ] `Handshake.lean` 修到可編譯（`fifoN_capacity`、`fifoN_stable`、`skid_stable`
+  等目前 `simp` / `omega` 失敗的證明重寫）。
+- [ ] 移除除錯用的 `trace_state`。
+- [ ] `fsmNoDeadlock` 更名為 `fsmHasExit`，docstring 明載：它是語法檢查
+  （每狀態至少有一條指向他狀態的轉移），**不是**活性證明（未考慮 guard 恆假）。
+- [ ] `LeanEDA.lean` 的 `Handshake` import 與本版一併提交。
+- [ ] `spec.md` 與實作對齊：補上 `mul` / 移位運算、補上已實作模組的套件樹；
+  「規劃中」的 scheduling / microarch 段落標註實作狀態。
+- [ ] 驗收：`lake build` 全綠；`lake build LeanEDA.HLS.Handshake` 無 error。
+
+### 2.5.2 v1.2.2 — reset 與 mux 語義誠實化
+
+- [ ] `syncReset = false` 目前被 `stepClock` 與 `Printer` 同時忽略。
+  本版改為：`checkModule` 新增 `WFError.unsupportedReset`，`syncReset = false` 直接拒絕，
+  直到 v2.0 才支援非同步 reset（不再靜默產出與語義不符的 RTL）。
+- [ ] `Memory.emitMemSP` / `emitMemDP` 宣告了 `rst` 卻未使用：刪除該埠，
+  或在 RTL 中實際使用並補測試（二擇一，於 PR 說明）。
+- [ ] mux 出現在 mux 條件式中：`muxPositionOk` 與 `exprToVeryl` 行為不一致
+  （目前會輸出 `"<nested-mux>"`）。本版統一為：WF 拒絕此形狀，並補反例測試。
+- [ ] 驗收：上述三點各有一條 `WFError` 或測試覆蓋；`checkModule` 對既有範例仍通過。
+
+### 2.5.3 v1.3.0 — 通用 FSM lowering（統一 lowering 的第一塊）
+
+- [ ] 定義 `FsmDecl → RtlModule` 的通用 lowering `fsmToRtl`：狀態暫存器、
+  下一狀態由優先序轉移（`fsmPick`）以 `CombExpr` 表示。
+- [ ] 精化定理：`stepClock` 對 `fsmToRtl f` 的 n 步執行，等於 `fsmStep` 的 n 步迭代。
+- [ ] `toggleRTL` 改由 `fsmToRtl toggleFsm` 產生，並由 `toggleRTL_refine` 改證為
+  通用定理的特例（舊名保留為別名，不破壞既有 API）。
+- [ ] 將 §3.4 的「不可達狀態偵測」納入本版：自 reset 狀態的可達圖（有限狀態，可執行計算）。
+- [ ] 驗收：`fsmToRtl` 對 toggle 與至少一個新 FSM（三狀態）有精化定理；Veryl 輸出通過 `veryl check`。
+
+### 2.5.4 v1.3.1 — 排程依賴驗證與 lowering 基礎
+
+- [ ] `Schedule.lean` 新增 `validSchedule`：每個 `dep` 的消費者週期 ≥ 生產者週期 + 1，
+  並證明 `asap` 產出 `validSchedule`（依賴正確性，不含最優性）。
+- [ ] 統一 `asap` 與 `asapEntries` 的累加方向，刪除重複實作，或以定理證明二者等價。
+- [ ] 排程結果 → 單週期 `RtlModule` 的降階留到 v1.4；本版只做驗證，不做降階。
+- [ ] 驗收：`asap` 對範例 DFG（FIR 片段）的 `validSchedule` 定理成立。
+
+### 2.5 不在本節範圍（延後）
+
+- 記憶體一等化（進入 `RtlModule` / `State`）：仍依 §2.2 的既定方向，待 v1.3.1 完成後另排版本。
+- Pipe3 / FifoN 的通用 RTL 降階：依 `fsmToRtl` 的模式於 v1.3 之後的版本補上。
+- `SigId` 改 `Nat`、非同步 reset、多時鐘域：屬 §5 v2.0。
+
+---
+
 ## 3. v1.3 — 微架構補全
 
 **主題：把握手元件庫推到可組出完整系統的程度。**
