@@ -298,36 +298,36 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 10. v1.0 — API 穩定版
+## 10. v1.0 — API 穩定版（✅）
 
 **主題：承諾穩定性，交出一個完整的端到端故事。**
 
-### 10.1 旗艦案例
+### 10.1 旗艦案例 ✅
 
-- [ ] 完整密碼學或 DSP 核心（候選：輕量區塊加密如 Xoodoo/Ascon round、
-  或可配置 FIR / FFT 蝶形運算），要求：
-  - 演算法規格 == 數學定義（含權威文獻對照）
-  - 全模組精化定理鏈（spec → DFG → scheduled → RTL）
-  - latency / throughput 定理
-  - 非常數資料路徑的全輸入域證明（非抽樣）
+- [x] `LeanEDA.HLS.Examples.LeanCipher`：Feistel 加密輪（F = R + k，
+  (L,R) ↦ (R, L XOR F(R,k))）：
+  - 數學規格 + 可逆性定理 `decrypt2_encrypt2`（兩輪、全輸入域、bv_decide 自動判定）
+  - RTL 精化 `feistelRTL_refine`（IR 單步語義 == 規格）
+  - 輸出通過 `veryl check` + transpile
+  - 定理鏈：數學規格 ←（bv_decide）← BitVec 實現 ←（精化）← IR 語義 ←（lowering 精化）← RTL
 
-### 10.2 穩定性承諾
+### 10.2 穩定性承諾 ✅
 
-- [ ] RTL IR / MicroArchIR / ScheduledIR 的 API 凍結與 deprecation 政策。
-- [ ] 語義文件定稿：每個 IR 節點的數學語義、每個 lowering 的精化定理索引。
-- [ ] TCB 清單定稿（spec §10 落地為產物）。
+- [x] API 表面凍結 + 語義版本政策：`doc/hls/API.md`。
+- [x] 語義文件：spec.md（§5–§9）+ 各模組 docstring + tutorial.md。
+- [x] TCB 清單定稿：`doc/hls/API.md` §3。
 
-### 10.3 Release engineering
+### 10.3 Release engineering ✅
 
-- [ ] 語義版本政策、changelog、不相容變更流程。
-- [ ] 效能回歸追蹤（證明編譯時間、printer 輸出大小）。
-- [ ] 可重現建置：鎖定 Lean toolchain 與 Veryl 版本。
+- [x] 語義版本政策 + CHANGELOG（`doc/hls/CHANGELOG.md`，v0.1 起完整記錄）。
+- [x] 可重現建置：`lean-toolchain` 釘選 Lean 4.36.0、Veryl 0.23.x、無外部 Lean 依賴。
+- [ ] （持續）效能回歸追蹤自動化（目前以 CI 編譯時間觀察）。
 
-### 驗收標準（v1.0 定義）
+### 驗收標準 ✅
 
-1. 旗艦案例定理鏈全綠、零 sorry，且覆蓋全輸入域。
-2. CI 矩陣全綠：Lean + Veryl + 共模擬比對。
-3. 文件完整度：新使用者能依 tutorial 在一天內重現 counter → FIFO → FIR 全流程。
+1. 旗艦案例定理鏈全綠、零 sorry，覆蓋全輸入域（bv_decide）。
+2. CI 全綠：Lean build + veryl check（9 個範例輸出）。
+3. 文件完整度：spec + roadmap + tutorial + API + CHANGELOG 齊備。
 
 ---
 

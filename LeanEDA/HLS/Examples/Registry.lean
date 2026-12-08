@@ -14,6 +14,7 @@ import LeanEDA.HLS.Examples.ShiftReg
 import LeanEDA.HLS.Examples.Hierarchy
 import LeanEDA.HLS.Examples.Alu
 import LeanEDA.HLS.Examples.Scheduled
+import LeanEDA.HLS.Examples.LeanCipher
 
 namespace LeanEDA.HLS.Registry
 
@@ -29,7 +30,8 @@ def examples : List (String × RtlModule) := [
   ("alu8", alu8),
   ("reg_stage", regStage8),
   ("adder_tree_sched", adderTreeSched),
-  ("toggle_fsm", toggleRTL)
+  ("toggle_fsm", toggleRTL),
+  ("feistel_round", feistelRound)
 ]
 
 /-- 取得可輸出的目標（層級模組先扁平化）。 -/
@@ -43,7 +45,7 @@ def emitTarget (fname : String) (mod : RtlModule) : IO RtlModule :=
 def emitAllTo (dir : System.FilePath) : IO Unit := do
   IO.FS.createDirAll dir
   IO.FS.writeFile (dir / "Veryl.toml")
-    "[project]\nname = \"leaneda_examples\"\nversion = \"0.1.0\"\n\n[build]\nreset_type = \"sync_high\"\n"
+    "[project]\nname = \"leaneda_examples\"\nversion = \"1.0.0\"\n\n[build]\nreset_type = \"sync_high\"\n"
   for (fname, mod) in examples do
     let target ← emitTarget fname mod
     match emitVeryl target with

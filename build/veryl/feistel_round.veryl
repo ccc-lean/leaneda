@@ -1,0 +1,15 @@
+module feistel_round (
+    clk: input clock,
+    rst: input reset,
+    l: input logic<8>,
+    r: input logic<8>,
+    k: input logic<8>,
+    nl: output logic<8>,
+    nr: output logic<8>
+) {
+
+    always_comb {
+        nl = r;
+        nr = (l ^ (r + k));
+    }
+}

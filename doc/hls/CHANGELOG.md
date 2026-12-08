@@ -2,6 +2,19 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v1.0.0] — API 穩定版
+
+### 旗艦案例（§10.1）
+- `LeanEDA.HLS.Examples.LeanCipher`：Feistel 加密輪完整定理鏈——
+  數學規格（`roundP` / `invRoundP`）+ 可逆性定理（`decrypt2_encrypt2`，
+  兩輪全輸入域，bv_decide 自動判定）+ `feistelRTL_refine`（RTL == 規格）+
+  輸出通過 veryl check。
+
+### 穩定性承諾（§10.2–10.3）
+- `doc/hls/API.md`：公開 API 表面凍結、語義版本政策、TCB 清單定稿。
+- 可重現建置：lean-toolchain 釘選 Lean 4.36.0、Veryl 0.23.x。
+- lakefile 版本升至 1.0.0。
+
 ## [v0.9] — 工具鏈整合
 
 ### 新增
