@@ -35,6 +35,7 @@
 - `LeanEDA/HLS/FifoOrder.lean`：`fifoN_order`（輸出為被接受輸入序列的前綴、佇列為後綴）、`fifoN_inv_run`、
   `fifoN_no_pop_when_empty`、`fifo2_abs_step`（fifo2 與 fifoN 2 一致；前提 r1v → r0v）、`fifo2_inv_step`。
 - `LeanEDA/HLS/MemRegs.lean`：小深度記憶體併入 IR（`memRegsRTL`，2^aw 字暫存器陣列）與精化 `memRegsRTL_refine`（對應 `memRead` / `memWrite`）；Registry `mem_regs`。
+- `LeanEDA/HLS/PipeRTL.lean`：`pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_step` / `pipeNRTL_fold`（對應 `pipeNStep` / `pipeNFold`）；Registry `pipe_n3`。
 - `LeanEDA/HLS/PipeFill.lean`：`pipeNFold_eq`（串流閉式）、`pipeN_stream`（內容為最近 N 筆輸入）、`pipeN_fill`（N 筆 valid 後全級 valid）。
 - `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
 

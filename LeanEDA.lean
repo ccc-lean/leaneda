@@ -15,6 +15,7 @@ import LeanEDA.HLS.Handshake
 import LeanEDA.HLS.SchedRTL
 import LeanEDA.HLS.Fifo2RTL
 import LeanEDA.HLS.MemRegs
+import LeanEDA.HLS.PipeRTL
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg
