@@ -9,6 +9,7 @@ LeanEDA / HLS — 範例：模組層級（roadmap v0.2 / v1.1）
 
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Hierarchy
+import LeanEDA.HLS.HierarchyCorr
 
 namespace LeanEDA.HLS
 
@@ -126,5 +127,65 @@ def counter8TopCollide : RtlModule where
 
 example : (flattenModule lib counter8TopCollide).bind checkModule = some (.nameConflict "u0_cnt") := by
   decide
+
+/-! ## counter8Top 的扁平化保持單步語義（roadmap §2.7 P0-1b 的具體實例） -/
+
+/-- counter8Top 的實例連線（與 counter8Top 相同）。 -/
+def u0inst : ModuleInst :=
+  { instName := "u0", childName := "counter8", conns := [("en", "en"), ("cnt_out", "cnt_out")] }
+
+theorem pre_inj (x y : String) (h : "u0" ++ "_" ++ x = "u0" ++ "_" ++ y) : x = y := by
+  have h' := congrArg String.toList h
+  simp only [String.toList_append] at h'
+  have h2 := List.append_cancel_left h'
+  exact String.toList_inj.1 h2
+
+theorem pre_ne (x : String) (c : String) (hc : c = "en" ∨ c = "cnt_out") : c ≠ "u0" ++ "_" ++ x := by
+  intro h
+  rcases hc with rfl | rfl <;>
+    (have h' := congrArg String.toList h; simp [String.toList_append] at h')
+
+theorem u0_rename (a : SigId) : renameSig u0inst a =
+    (if a = "en" then "en" else if a = "cnt_out" then "cnt_out" else "u0" ++ "_" ++ a) := by
+  unfold renameSig connLookup
+  simp only [u0inst, List.lookup]
+  by_cases h1 : a = "en"
+  · subst h1; simp
+  · have e1 : (a == "en") = false := by simpa using h1
+    by_cases h2 : a = "cnt_out"
+    · subst h2; simp
+    · have e2 : (a == "cnt_out") = false := by simpa using h2
+      simp [e1, e2, h1, h2]
+
+theorem u0_inj : ∀ a b, renameSig u0inst a = renameSig u0inst b → a = b := by
+  intro a b h
+  rw [u0_rename, u0_rename] at h
+  by_cases h1 : a = "en" <;> by_cases h2 : a = "cnt_out" <;>
+    by_cases h3 : b = "en" <;> by_cases h4 : b = "cnt_out" <;>
+    simp only [h1, h2, h3, h4, ite_true, ite_false, if_true, if_false] at h <;>
+    first
+    | exact h1.trans h3.symm
+    | exact h2.trans h4.symm
+    | exact pre_inj _ _ h
+    | exact absurd h (by decide)
+    | exact absurd h (pre_ne b "en" (Or.inl rfl))
+    | exact absurd h (pre_ne b "cnt_out" (Or.inr rfl))
+    | exact absurd h.symm (pre_ne a "en" (Or.inl rfl))
+    | exact absurd h.symm (pre_ne a "cnt_out" (Or.inr rfl))
+
+/--
+counter8Top 經 flattenModule 扁平化後，單步語義與子模組 counter8 完全對應
+（扁平成功 ⟺ 子模組成功，且結果在重新命名下一致）。
+-/
+theorem counter8Top_flat_correct (flat : RtlModule) (hflat : flattenModule lib counter8Top = some flat)
+    (st : State) (rst : Bool) :
+    (∀ st', stepClock flat st rst = some st' →
+      ∃ C', stepClock counter8 (cstOf u0inst st) rst = some C' ∧ Rel u0inst st' C') ∧
+    (∀ C', stepClock counter8 (cstOf u0inst st) rst = some C' →
+      ∃ st', stepClock flat st rst = some st' ∧ Rel u0inst st' C') := by
+  have hf := flattenModule_single lib counter8Top counter8 u0inst rfl rfl rfl
+  rw [hf] at hflat
+  cases hflat
+  exact addInst_stepClock_iff { counter8Top with insts := [] } counter8 u0inst rfl rfl u0_inj st rst
 
 end LeanEDA.HLS
