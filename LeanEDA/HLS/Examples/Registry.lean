@@ -33,6 +33,8 @@ def examples : List (String × RtlModule) := [
   ("reg_stage", regStage8),
   ("adder_tree_sched", adderTreeSched),
   ("toggle_fsm", toggleRTL),
+  ("toggle_gen", toggleGen),
+  ("ring_gen", ringGen),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

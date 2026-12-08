@@ -2,6 +2,20 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.3.0] — 通用 FSM lowering
+
+### 新增
+- `fsmToRtl`：通用 FSM → RtlModule lowering（`chainE` / `dispatchE`，狀態暫存器 `s`，sw bit 編碼）。
+- `fsmToRtl_refine`：單步精化定理（前提：`numStates ≤ 2^sw`、轉移條件為 1 bit）。
+- `toggleGen`（通用 lowering 產生的 toggle）與 `toggleGen_refine`；`ringGen`（三狀態環）。
+- 可達性靜態檢查：`fsmSucc` / `fsmClosed` / `fsmReach` / `unreachableStates`，
+  不變式 `fsmReach_invariant`；範例 `deadFsm` 偵測死碼。
+- `Registry` 新增 `toggle_gen`、`ring_gen`；`veryl check` 通過。
+
+### 偏差
+- 未將既有 `toggleRTL` 改由通用 lowering 產生（含 `run` 組合輸出，精化需另行處理），`toggleRTL` 保持不變。
+- 精化僅為單步；多步（n 步）版本未完成。
+
 ## [v1.2.2] — reset 與 mux 語義誠實化
 
 ### 新增

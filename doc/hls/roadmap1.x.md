@@ -168,13 +168,19 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.5.3 v1.3.0 — 通用 FSM lowering（統一 lowering 的第一塊）
 
-- [ ] 定義 `FsmDecl → RtlModule` 的通用 lowering `fsmToRtl`：狀態暫存器、
-  下一狀態由優先序轉移（`fsmPick`）以 `CombExpr` 表示。
-- [ ] 精化定理：`stepClock` 對 `fsmToRtl f` 的 n 步執行，等於 `fsmStep` 的 n 步迭代。
-- [ ] `toggleRTL` 改由 `fsmToRtl toggleFsm` 產生，並由 `toggleRTL_refine` 改證為
-  通用定理的特例（舊名保留為別名，不破壞既有 API）。
-- [ ] 將 §3.4 的「不可達狀態偵測」納入本版：自 reset 狀態的可達圖（有限狀態，可執行計算）。
-- [ ] 驗收：`fsmToRtl` 對 toggle 與至少一個新 FSM（三狀態）有精化定理；Veryl 輸出通過 `veryl check`。
+- [x] 定義 `FsmDecl → RtlModule` 的通用 lowering `fsmToRtl`：狀態暫存器、
+  下一狀態由優先序轉移（`fsmPick`）以 `CombExpr` 表示（`chainE` / `dispatchE`）。
+- [~] 精化定理：已證 **單步** `fsmToRtl_refine`（`stepClock` 寫入的狀態 == `fsmStep` 的編碼）。
+  **多步**（n 步迭代）版本未做，留待後續版本：需對每步的輸入序列加上前提並歸納。
+- [~] `toggleRTL` 改由 `fsmToRtl toggleFsm` 產生：**偏差**。原 `toggleRTL` 含 `run` 組合輸出，
+  其精化需處理組合階段寫入的訊號；本版改為新增 `toggleGen`（通用 lowering 產生、無 `run`），
+  並以 `toggleGen_refine` 證明。`toggleRTL` / `toggleRTL_refine` 保持不變（API 凍結，且已進入 Veryl 範例）。
+- [x] 不可達狀態偵測（靜態）：`fsmReach` 候選可達集 + `fsmClosed` 可執行檢查 +
+  `fsmReach_invariant`（封閉集對任意輸入的單步不變式）+ `unreachableStates`。
+  注意：這是候選可達集的過度近似檢查，不是精確可達性分析；`deadFsm` 的死碼 2 可被偵測。
+- [x] 驗收：`ringGen`（三狀態）與 `toggleGen` 通過 `checkModule` / `emitVeryl`，
+  已加入 `Registry`，`scripts/check_examples.sh`（含 `veryl check`）通過。
+  精化：toggle 與三狀態環的 **單步** 精化由通用定理給出（三狀態的 `ringGen_refine` 未單獨列出）。
 
 ### 2.5.4 v1.3.1 — 排程依賴驗證與 lowering 基礎
 

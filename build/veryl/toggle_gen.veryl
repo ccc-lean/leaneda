@@ -1,0 +1,32 @@
+module toggle_gen (
+    clk: input clock,
+    rst: input reset,
+    start: input logic,
+    stop: input logic
+) {
+    var s: logic;
+
+    always_ff (clk, rst) {
+        if_reset {
+            s = 1'd0;
+        } else {
+            if (s == 1'd1) {
+                if stop {
+                    s = 1'd0;
+                } else {
+                    s = 1'd1;
+                }
+            } else {
+                if (s == 1'd0) {
+                    if start {
+                        s = 1'd1;
+                    } else {
+                        s = 1'd0;
+                    }
+                } else {
+                    s = s;
+                }
+            }
+        }
+    }
+}

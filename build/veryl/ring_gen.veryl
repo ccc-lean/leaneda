@@ -1,0 +1,39 @@
+module ring_gen (
+    clk: input clock,
+    rst: input reset,
+    go: input logic
+) {
+    var s: logic<2>;
+
+    always_ff (clk, rst) {
+        if_reset {
+            s = 2'd0;
+        } else {
+            if (s == 2'd2) {
+                if go {
+                    s = 2'd0;
+                } else {
+                    s = 2'd2;
+                }
+            } else {
+                if (s == 2'd1) {
+                    if go {
+                        s = 2'd2;
+                    } else {
+                        s = 2'd1;
+                    }
+                } else {
+                    if (s == 2'd0) {
+                        if go {
+                            s = 2'd1;
+                        } else {
+                            s = 2'd0;
+                        }
+                    } else {
+                        s = s;
+                    }
+                }
+            }
+        }
+    }
+}
