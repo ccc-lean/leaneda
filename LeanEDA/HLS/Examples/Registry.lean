@@ -18,6 +18,7 @@ import LeanEDA.HLS.Examples.LeanCipher
 import LeanEDA.HLS.Examples.Fir
 import LeanEDA.HLS.Loop
 import LeanEDA.HLS.SchedRTL
+import LeanEDA.HLS.Fifo2RTL
 
 namespace LeanEDA.HLS.Registry
 
@@ -37,6 +38,7 @@ def examples : List (String × RtlModule) := [
   ("toggle_gen", toggleGen),
   ("ring_gen", ringGen),
   ("add_tree4_pipe", dfgToRtl addTree4 "t3" 8),
+  ("fifo2", fifo2Rtl8),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

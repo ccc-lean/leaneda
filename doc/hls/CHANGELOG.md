@@ -2,6 +2,19 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
+
+### 新增
+- `LeanEDA/HLS/HierarchyCorr.lean`：單一子實例的扁平化保持單步語義（`addInst_stepClock_iff`，雙向），
+  `flattenModule_single` 銜接 `flattenModule`；`Examples/Hierarchy.lean` 以 `counter8Top_flat_correct` 具體實例化，單射性由 `u0_inj` 證明。
+  負向測試：未連線埠（`regWidthMismatch`）、名稱碰撞（`nameConflict`）。
+- `LeanEDA/HLS/Fifo2RTL.lean`：`fifo2Rtl w`（`fifo2Step` 的 RTL）與 `fifo2Rtl_refine`（16 個控制組合，全部成立）；
+  Registry 新增 `fifo2`，cosim 與 SVA（`out_valid && !out_ready |=> out_valid`、`$stable(out_d)`）通過。
+
+### 限制
+- 扁平化保持定理目前限於「包裝模組無自身組合與暫存器、單一實例、重新命名單射（以參數 `hinj` 給出）」。
+- 非同步 reset、多實例與多層巢狀的保持定理留待後續。
+
 ## [v1.4.3] — 握手斷言（最小集）與 regStage 接受條件修正
 
 ### 修正（行為變更）

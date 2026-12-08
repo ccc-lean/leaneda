@@ -142,7 +142,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | 優先 | 項目 | 理由 | 狀態 |
 |---|---|---|---|
 | P0-1 | 層級扁平化的正確性：(a) 負向測試 ✅（`Examples/Hierarchy.lean`）；(b) 單一子實例的保持定理 ✅（`HierarchyCorr.lean`：`addInst_stepClock_iff`、`flattenModule_single`，並以 `counter8Top_flat_correct` 具體實例化，單射假設由 `u0_inj` 證明） | `flattenModule` 原本無證明 | 完成（限單一實例、包裝模組無自身組合／暫存器；多實例與自身邏輯為後續擴充） |
-| P0-2 | Fifo2 的 RTL lowering + 精化 + cosim（承接 §3.3） | Fifo2 語義已有定理，但沒有 RTL；v1.4.3 證明語義定義也可能錯，需以 RTL 與語義對照 | 待辦 |
+| P0-2 | Fifo2 的 RTL 降階 + 精化 + cosim/SVA ✅（`Fifo2RTL.lean`：`fifo2Rtl`、`fifo2Rtl_refine`；Registry `fifo2`；cosim 15/15、SVA 通過且有停頓覆蓋） | Fifo2 語義有定理但原本沒有 RTL | 完成 |
 | P0-3 | 記憶體納入 cosim / 語義對照（`emitMemSP` / `emitMemDP` 與 `memRead`/`memDPStep`） | 目前 emitter 只是字串，與語義無連結，也不在 registry | 待辦（需先決定記憶體一等化的範圍） |
 | P1-1 | 文件正確性：API.md 狀態、spec.md 與 roadmap 勾選、`asapAux_head` 之類不存在的引用 | 文件聲稱與程式不符，會誤導後續工作 | 待辦 |
 | P1-2 | 產物衛生：`scripts/cosim.sh` 不再改寫已追蹤的 `build/veryl/*.sv` | 每次跑都會產生無關 diff | 待辦 |

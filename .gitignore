@@ -4,3 +4,6 @@ node_modules/
 __pycache__/
 target/
 build/sim/tb_*
+build/sim/obj_*/
+build/sim/sva_*
+build/sim/*.log
