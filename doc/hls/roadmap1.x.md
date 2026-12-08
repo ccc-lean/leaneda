@@ -193,6 +193,34 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 - [ ] 排程結果 → 單週期 `RtlModule` 的降階：留到 v1.4（本版只做驗證，不做降階）。
 - [x] 驗收：範例 DFG（兩層加法）`validSchedule` 由 `decide` 驗證；反例（非拓撲序）被 `topoUnique` 拒絕。
 
+### 2.6 — 2.5 的延後項目補完（v1.3.2 → v1.3.4）
+
+**來源：** §2.5 的 v1.3.0 / v1.3.1 偏差清單（多步精化、toggle 遷移、asapEntries 等價）。
+每版一個 commit，偏差與結果記錄於 CHANGELOG。
+
+### 2.6.1 v1.3.2 — 多步 FSM 精化
+
+- [ ] 定義逐週期語義 `fsmRegTrace`（每週期以 `stepClock` 執行 `fsmToRtl` 模組，輸入由 `inp t` 給出）
+  與 FSM 軌跡 `fsmTrace`。
+- [ ] 定理 `fsmToRtl_trace`：在 `numStates ≤ 2^sw`、轉移目標有界、條件 1 bit 的前提下，
+  所有 t 滿足 `fsmRegTrace t == 2^sw 編碼的 fsmTrace t`。
+- [ ] 驗收：編譯通過；`fsmTrace` 與單步 `fsmStep` 的定義一致（由定義式直接得出）。
+
+### 2.6.2 v1.3.3 — Moore / Mealy 輸出與 toggle 遷移
+
+- [ ] `fsmToRtlOut`：在通用 lowering 上加上組合輸出 `outs`（`List CombAssign`，可讀狀態與輸入）。
+- [ ] 引理：組合階段寫入的目標不為 `s` 且不被分派讀取時，分派求值不變（`evalExpr` 對 `setSig` 的無關性）。
+- [ ] 精化 `fsmToRtlOut_refine`（單步，含輸出）。
+- [ ] `toggleRTL` 改由通用 lowering 產生（`run` 為 Moore 輸出）；`toggleRTL_refine` 改證為通用定理的特例，
+  陳述不變（API 凍結，名稱與語義保留）。Veryl 輸出的文字可能改變，需重新 `veryl check`。
+- [ ] 驗收：`scripts/check_examples.sh` 通過；`toggleRTL_refine` 名稱與陳述不變。
+
+### 2.6.3 v1.3.4 — asapEntries ↔ asapAux 等價
+
+- [ ] 在 `topoUnique` 前提下證明：`asapEntries` 產生的項目（按目標查表）與 `asapAux` 的結果一致。
+- [ ] 若證明成本過高，改為刪除 `asapEntries` 並更新 CHANGELOG（屬破壞性移除，需於 minor 版說明）。
+- [ ] 驗收：定理編譯通過，或刪除且 `lake build` 通過。
+
 ### 2.5 不在本節範圍（延後）
 
 - 記憶體一等化（進入 `RtlModule` / `State`）：仍依 §2.2 的既定方向，待 v1.3.1 完成後另排版本。
