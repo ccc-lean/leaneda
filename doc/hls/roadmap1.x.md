@@ -134,6 +134,22 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ---
 
+## 2.8 — 補完 §2.2 與 §3（v1.3 微架構補全）與其餘未決項目
+
+**原則**：§2.7 的規劃之外，逐項補完或明確跳過 §2.2 與 §3 的每一個勾選項目；每項一個 commit。
+跳過須在本節寫明理由，不得靜默略過。
+
+| 項目 | 內容 | 狀態 |
+|---|---|---|
+| Q1 §2.2 記憶體併入 IR | 小深度記憶體以暫存器陣列降階為 `RtlModule`（`memRegsRTL`）；精化 `memRegsRTL_refine` 對應 `memWrite`/`memRead`；`memRead` 本身仍非 `CombExpr` 原語（v2.0） | 待辦 |
+| Q2 §3.1 參數化 FIFO | `fifoN` 的順序定理（輸出序列 == 輸入序列）、空時不出、滿時不收（已有容量／背壓）；`fifo2` 與 `fifoN 2` 的一致性 | 待辦 |
+| Q3 §3.2 skid buffer / combStage | skid 的 in_ready 不依賴 out_ready（已有 `skidInReady`，補成組合路徑無關的定理）；`combStage` 精化 | 待辦 |
+| Q4 §3.5 pipeN_fill | 全空 N 級管線餵入 n 個 valid 資料後全滿（輸入串流形式）；`pipeNFold` 上的定理 | 待辦 |
+| Q5 §3.3 管線 RTL 降階 | `pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_refine` 對應 `pipeNFold` | 待辦 |
+| Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 待辦（可能跳過） |
+| Q7 §3.4 FSM × 握手 | FSM 控制的握手資料路徑包裝器與精化；死結靜態檢查（無出邊且非接受態）擴充 `fsmHasExit` 的使用 | 待辦 |
+| Q8 驗收 | `FIFO.ofDepth 4` + skid + combStage 組成的小資料路徑：定理 + lowering 精化 + `veryl check` | 待辦（依 Q2–Q7） |
+
 ## 2.7 — 重新排序（v1.4 之後，2027-01）
 
 **原則：先補「可能靜默產出錯誤 RTL / 錯誤結論」的缺口，再補文件與衛生，最後才是外部工具整合。**
