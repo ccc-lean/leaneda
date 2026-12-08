@@ -6,7 +6,9 @@ lake build leaneda
 .lake/build/bin/leaneda vectors
 .lake/build/bin/leaneda sva
 .lake/build/bin/leaneda emit
-(cd build/veryl && veryl build > /dev/null)
+rm -rf build/sim/veryl
+cp -R build/veryl build/sim/veryl
+(cd build/sim/veryl && veryl build > /dev/null)
 cd build/sim
 fail=0
 for tb in *_sva_tb.sv; do
@@ -14,7 +16,7 @@ for tb in *_sva_tb.sv; do
   top="${n}_tb"
   verilator --binary --timing --assert -Wno-fatal -Wno-lint -Wno-style \
     --top-module "$top" -Mdir "obj_$n" -o "sva_$n" \
-    "$tb" "../veryl/$n.sv" "${n}_sva.sv" > /dev/null 2>&1
+    "$tb" "veryl/$n.sv" "${n}_sva.sv" > /dev/null 2>&1
   if "./obj_$n/sva_$n" > "sva_$n.log" 2>&1 && grep -q "VECTORS PASS" "sva_$n.log" && ! grep -q "Assertion failed" "sva_$n.log"; then
     echo "PASS $n"
   else
