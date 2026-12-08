@@ -208,12 +208,12 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.6.2 v1.3.3 — Moore / Mealy 輸出與 toggle 遷移
 
-- [ ] `fsmToRtlOut`：在通用 lowering 上加上組合輸出 `outs`（`List CombAssign`，可讀狀態與輸入）。
-- [ ] 引理：組合階段寫入的目標不為 `s` 且不被分派讀取時，分派求值不變（`evalExpr` 對 `setSig` 的無關性）。
-- [ ] 精化 `fsmToRtlOut_refine`（單步，含輸出）。
-- [ ] `toggleRTL` 改由通用 lowering 產生（`run` 為 Moore 輸出）；`toggleRTL_refine` 改證為通用定理的特例，
+- [x] `fsmToRtlOut`：在通用 lowering 上加上組合輸出 `outs`（`List CombAssign`，可讀狀態與輸入）。
+- [x] 引理：組合階段寫入的目標不為 `s` 且不被分派讀取時，分派求值不變（`evalExpr` 對 `setSig` 的無關性）。
+- [x] 精化 `fsmToRtlOut_refine`（單步，含輸出）。
+- [x] `toggleRTL` 改由通用 lowering 產生（`run` 為 Moore 輸出）；`toggleRTL_refine` 改證為通用定理的特例，
   陳述不變（API 凍結，名稱與語義保留）。Veryl 輸出的文字可能改變，需重新 `veryl check`。
-- [ ] 驗收：`scripts/check_examples.sh` 通過；`toggleRTL_refine` 名稱與陳述不變。
+- [x] 驗收：`scripts/check_examples.sh` 通過；`toggleRTL_refine` 名稱與陳述不變。
 
 ### 2.6.3 v1.3.4 — asapEntries ↔ asapAux 等價
 

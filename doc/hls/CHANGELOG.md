@@ -2,6 +2,16 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.3.3] — Moore / Mealy 輸出與 toggle 遷移
+
+### 新增
+- `fsmToRtlOut`：通用 lowering 加上組合輸出（`CombAssign` 串列）。
+- 引理：`evalExpr_congr`、`evalCombList_other`、`fsmPick_congr`；精化 `fsmToRtlOut_refine`（單步、含輸出）。
+
+### 變更
+- `toggleRTL` 改由通用 lowering 產生（`run` 為 Moore 輸出）；`toggleRTL_refine` 改證為通用定理的推論，陳述不變。
+- `toggle_fsm.veryl` 因此改變文字（語義等價，`veryl check` 通過）。
+
 ## [v1.3.2] — 多步 FSM 精化
 
 ### 新增

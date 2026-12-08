@@ -14,15 +14,19 @@ module toggle_fsm (
         if_reset {
             s = 1'd0;
         } else {
-            if s {
+            if (s == 1'd1) {
                 if stop {
                     s = 1'd0;
                 } else {
-                    s = s;
+                    s = 1'd1;
                 }
             } else {
-                if start {
-                    s = 1'd1;
+                if (s == 1'd0) {
+                    if start {
+                        s = 1'd1;
+                    } else {
+                        s = 1'd0;
+                    }
                 } else {
                     s = s;
                 }

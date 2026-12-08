@@ -84,47 +84,7 @@ example : ∀ s : Nat, s < toggleFsm.numStates → ∀ p ∈ toggleFsm.trans s, 
 
 /-! ## RTL lowering -/
 
-/-- toggle FSM 的 RTL 實現：1-bit 狀態暫存器 + mux 鏈次狀態邏輯。 -/
-def toggleRTL : RtlModule where
-  name := "toggle_fsm"
-  syncReset := true
-  ports := [
-    { name := "start", width := 1, dir := .input },
-    { name := "stop",  width := 1, dir := .input },
-    { name := "run",   width := 1, dir := .output }
-  ]
-  combLogic := [
-    { target := "run", expr := var "s" }
-  ]
-  regs := [
-    { name := "s", width := 1, resetVal := 0#1,
-      nextExpr := muxE (var "s")
-        (muxE (var "stop") (cst 0#1) (var "s"))
-        (muxE (var "start") (cst 1#1) (var "s")) }
-  ]
-
-example : checkModule toggleRTL = none := by rfl
-
-example : emitVeryl toggleRTL |>.isSome := by rfl
-
-/--
-Lowering 精化定理（roadmap v0.6）：toggleRTL 的單步行為 == fsmStep toggleFsm，
-對所有狀態與輸入組合（8 case）成立。
--/
-theorem toggleRTL_refine (b start stop : Bool) (cur : Nat)
-    (hcur : cur = if b then 1 else 0) (st : State)
-    (hs : st "s" = some ⟨1, BitVec.ofBool b⟩)
-    (hstart : st "start" = some ⟨1, BitVec.ofBool start⟩)
-    (hstop : st "stop" = some ⟨1, BitVec.ofBool stop⟩) :
-    ∃ st', stepClock toggleRTL st false = some st' ∧
-      st' "s" = some ⟨1, BitVec.ofBool (fsmStep toggleFsm cur st = 1)⟩ := by
-  refine ⟨setSig (setSig st "run" ⟨1, BitVec.ofBool b⟩)
-    "s" ⟨1, BitVec.ofBool (fsmStep toggleFsm cur st = 1)⟩, ?_, ?_⟩
-  all_goals
-    cases b <;> cases start <;> cases stop <;>
-      simp [stepClock, updateRegs, toggleRTL, evalCombList, evalExpr, asBit, nextRegVal,
-        setSig, fsmStep, fsmPick, condHolds, muxE, var, cst, toggleFsm, hcur, hs, hstart,
-        hstop]
+-- toggleRTL 於 v1.3.3 改由通用 lowering 產生（見檔案末尾）。
 
 /-! ## 通用 FSM lowering（roadmap v1.3.0 §2.5.3） -/
 
@@ -406,5 +366,166 @@ theorem fsmToRtl_trace (f : FsmDecl) (sw : Nat) (ports : List PortDecl) (name : 
       dsimp only [bind, Option.bind]
       rw [hr]
       simp [setSig_self, fsmTrace]
+
+/-! ## Moore / Mealy 輸出（roadmap v1.3.3 §2.6.2） -/
+
+/-- 帶組合輸出的通用 lowering：`outs` 為組合賦值（Moore：只讀 `s`；Mealy：亦可讀輸入）。 -/
+def fsmToRtlOut (f : FsmDecl) (sw : Nat) (ports : List PortDecl) (name : String)
+    (outs : List CombAssign) : RtlModule :=
+  { fsmToRtl f sw ports name with combLogic := outs }
+
+/-- 表達式只依賴於 st1、st2 的讀取訊號；若兩者在這些訊號上一致，求值相同。 -/
+theorem evalExpr_congr (st1 st2 : State) : ∀ e : CombExpr,
+    (∀ k ∈ sigsRead e, st1 k = st2 k) → evalExpr st1 e = evalExpr st2 e
+  | .const _ _, _ => rfl
+  | .sig id, h => by simp [evalExpr, h id (by simp [sigsRead])]
+  | .mux c t f, h => by
+    have hc := evalExpr_congr st1 st2 c (fun k hk => h k (by simp [sigsRead, hk]))
+    have ht := evalExpr_congr st1 st2 t (fun k hk => h k (by simp [sigsRead, hk]))
+    have hf := evalExpr_congr st1 st2 f (fun k hk => h k (by simp [sigsRead, hk]))
+    simp only [evalExpr, hc, ht, hf]
+  | .bin op l r, h => by
+    have hl := evalExpr_congr st1 st2 l (fun k hk => h k (by simp [sigsRead, hk]))
+    have hr := evalExpr_congr st1 st2 r (fun k hk => h k (by simp [sigsRead, hk]))
+    simp only [evalExpr, hl, hr]
+  | .zext e nw, h => by
+    have he := evalExpr_congr st1 st2 e (fun k hk => h k (by simp [sigsRead, hk]))
+    simp only [evalExpr, he]
+  | .trunc e nw, h => by
+    have he := evalExpr_congr st1 st2 e (fun k hk => h k (by simp [sigsRead, hk]))
+    simp only [evalExpr, he]
+
+/-- 組合賦值串列執行後，未被任何賦值目標的訊號保持不變。 -/
+theorem evalCombList_other (k : SigId) : ∀ (outs : List CombAssign) (st st' : State),
+    evalCombList st outs = some st' → (∀ a ∈ outs, a.target ≠ k) → st' k = st k
+  | [], st, st', h, _ => by
+    simp only [evalCombList] at h
+    cases h
+    rfl
+  | a :: rest, st, st', h, hk => by
+    simp only [evalCombList] at h
+    cases hv : evalExpr st a.expr with
+    | none => simp [hv] at h
+    | some v =>
+      simp only [hv, Option.bind_some] at h
+      have ih := evalCombList_other k rest _ st' h (fun b hb => hk b (List.mem_cons_of_mem _ hb))
+      rw [ih, setSig_other st a.target k v (hk a (List.mem_cons_self ..)).symm]
+
+/-- FSM 轉移選取只依賴於條件的求值。 -/
+theorem fsmPick_congr (st1 st2 : State) (cur : Nat) : ∀ l : List (CombExpr × Nat),
+    (∀ p ∈ l, evalExpr st1 p.1 = evalExpr st2 p.1) → fsmPick st1 cur l = fsmPick st2 cur l
+  | [], _ => rfl
+  | (c, to) :: rest, h => by
+    have hc : condHolds st1 c = condHolds st2 c := by
+      simp only [condHolds, h (c, to) (List.mem_cons_self ..)]
+    simp only [fsmPick, hc]
+    split
+    · rfl
+    · exact fsmPick_congr st1 st2 cur rest (fun p hp => h p (List.mem_cons_of_mem _ hp))
+
+/--
+Moore / Mealy 單步精化（roadmap v1.3.3）：組合輸出不寫 `s`，且不影響轉移條件（hdisj），
+則 `fsmToRtlOut` 的單步寫入 `s` == `fsmStep f cur st`。
+-/
+theorem fsmToRtlOut_refine (f : FsmDecl) (sw : Nat) (ports : List PortDecl) (name : String)
+    (outs : List CombAssign) (st : State) (cur : Nat) (cst : State)
+    (hsw : f.numStates ≤ 2 ^ sw) (hcur : cur < f.numStates)
+    (hs : st "s" = some ⟨sw, BitVec.ofNat sw cur⟩)
+    (hwf : ∀ s < f.numStates, ∀ p ∈ f.trans s, ∃ b : BitVec 1, evalExpr st p.1 = some ⟨1, b⟩)
+    (hdisj : ∀ a ∈ outs, a.target ≠ "s" ∧
+        ∀ s < f.numStates, ∀ p ∈ f.trans s, a.target ∉ sigsRead p.1)
+    (hcomb : evalCombList st outs = some cst) :
+    stepClock (fsmToRtlOut f sw ports name outs) st false
+      = some (setSig cst "s" ⟨sw, BitVec.ofNat sw (fsmStep f cur st)⟩) := by
+  -- 寫入目標不影響 "s" 與轉移條件的讀取
+  have hs' : cst "s" = some ⟨sw, BitVec.ofNat sw cur⟩ := by
+    rw [evalCombList_other "s" outs st cst hcomb (fun a ha => (hdisj a ha).1)]
+    exact hs
+  have hcongr : ∀ s < f.numStates, ∀ p ∈ f.trans s, evalExpr cst p.1 = evalExpr st p.1 :=
+    fun s hsn p hp => evalExpr_congr cst st p.1 (fun k hk =>
+      evalCombList_other k outs st cst hcomb (fun a ha => fun heq => (hdisj a ha).2 s hsn p hp
+        (heq ▸ hk)))
+  have hwf' : ∀ s < f.numStates, ∀ p ∈ f.trans s, ∃ b : BitVec 1,
+      evalExpr cst p.1 = some ⟨1, b⟩ := fun s hsn p hp => by
+    obtain ⟨b, hb⟩ := hwf s hsn p hp
+    exact ⟨b, by rw [hcongr s hsn p hp, hb]⟩
+  have hev := dispatchE_eval f sw cst cur f.numStates hsw hcur hs' hwf'
+  have hstep : fsmStep f cur cst = fsmStep f cur st :=
+    fsmPick_congr cst st cur (f.trans cur) (fun p hp => hcongr cur hcur p hp)
+  rw [hstep] at hev
+  simp [stepClock, fsmToRtlOut, fsmToRtl, hcomb, evalCombList, updateRegs, nextRegVal, hev]
+
+/-! ### toggleRTL：由通用 lowering 產生（run 為 Moore 輸出） -/
+
+/-- toggle 的 Veryl 模組（API 名稱與埠保持不變；`run` 為 `s` 的 Moore 輸出）。 -/
+def toggleRTL : RtlModule :=
+  fsmToRtlOut toggleFsm 1
+    [ { name := "start", width := 1, dir := .input },
+      { name := "stop",  width := 1, dir := .input },
+      { name := "run",   width := 1, dir := .output } ] "toggle_fsm"
+    [ { target := "run", expr := var "s" } ]
+
+example : checkModule toggleRTL = none := by rfl
+
+example : emitVeryl toggleRTL |>.isSome := by rfl
+
+/-- `ofNat 1 x == ofBool (x = 1)`（x < 2）。 -/
+theorem ofNat_one_eq_ofBool (x : Nat) (hx : x < 2) :
+    BitVec.ofNat 1 x = BitVec.ofBool (decide (x = 1)) := by
+  rcases (show x = 0 ∨ x = 1 by omega) with rfl | rfl <;> decide
+
+/-- toggle 的 wf 前提（輸入 start / stop 為 1 bit）。 -/
+theorem toggle_outs_disj : ∀ a ∈ [({ target := "run", expr := var "s" } : CombAssign)],
+    a.target ≠ "s" ∧ ∀ s < toggleFsm.numStates, ∀ p ∈ toggleFsm.trans s,
+      a.target ∉ sigsRead p.1 := by
+  intro a ha
+  simp only [List.mem_singleton] at ha
+  subst ha
+  refine ⟨by decide, ?_⟩
+  intro s hs p hp
+  have hs01 : s = 0 ∨ s = 1 := by simp [toggleFsm] at hs; omega
+  rcases hs01 with rfl | rfl
+  · simp [toggleFsm] at hp; subst hp; simp [sigsRead, var]
+  · simp [toggleFsm] at hp; subst hp; simp [sigsRead, var]
+
+/--
+toggleRTL 精化定理（roadmap v0.6，v1.3.3 改由通用定理證明）：
+陳述與 v0.6 相同。
+-/
+theorem toggleRTL_refine (b start stop : Bool) (cur : Nat)
+    (hcur : cur = if b then 1 else 0) (st : State)
+    (hs : st "s" = some ⟨1, BitVec.ofBool b⟩)
+    (hstart : st "start" = some ⟨1, BitVec.ofBool start⟩)
+    (hstop : st "stop" = some ⟨1, BitVec.ofBool stop⟩) :
+    ∃ st', stepClock toggleRTL st false = some st' ∧
+      st' "s" = some ⟨1, BitVec.ofBool (fsmStep toggleFsm cur st = 1)⟩ := by
+  have hcur2 : cur < 2 := by subst hcur; cases b <;> simp
+  have hsN : st "s" = some ⟨1, BitVec.ofNat 1 cur⟩ := by
+    rw [hs, hcur]; cases b <;> decide
+  have hwf : ∀ s < toggleFsm.numStates, ∀ p ∈ toggleFsm.trans s,
+      ∃ bb : BitVec 1, evalExpr st p.1 = some ⟨1, bb⟩ :=
+    toggle_wf st ⟨_, hstart⟩ ⟨_, hstop⟩
+  have hcomb : evalCombList st [({ target := "run", expr := var "s" } : CombAssign)]
+      = some (setSig st "run" ⟨1, BitVec.ofBool b⟩) := by
+    simp [evalCombList, evalExpr, var, hs]
+  have hstep := fsmToRtlOut_refine toggleFsm 1
+    [ { name := "start", width := 1, dir := .input },
+      { name := "stop",  width := 1, dir := .input },
+      { name := "run",   width := 1, dir := .output } ] "toggle_fsm"
+    [ { target := "run", expr := var "s" } ] st cur _ (by decide) hcur2 hsN hwf
+    toggle_outs_disj hcomb
+  refine ⟨setSig (setSig st "run" ⟨1, BitVec.ofBool b⟩) "s"
+    ⟨1, BitVec.ofNat 1 (fsmStep toggleFsm cur st)⟩, ?_, ?_⟩
+  · exact hstep
+  · have hlt : fsmStep toggleFsm cur st < 2 :=
+      fsmStep_bound toggleFsm cur st
+        (fun s _ p hp => by
+          have hs2 : s = 0 ∨ s = 1 := by simp [toggleFsm] at *; omega
+          rcases hs2 with rfl | rfl
+          · simp [toggleFsm] at hp; subst hp; decide
+          · simp [toggleFsm] at hp; subst hp; decide)
+        hcur2
+    simp only [setSig_self]
+    rw [ofNat_one_eq_ofBool _ hlt]
 
 end LeanEDA.HLS
