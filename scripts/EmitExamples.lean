@@ -15,7 +15,8 @@ def examples : List (String × RtlModule) := [
   ("counter8_top", counter8Top),
   ("alu8", alu8),
   ("reg_stage", regStage8),
-  ("adder_tree_sched", adderTreeSched)
+  ("adder_tree_sched", adderTreeSched),
+  ("toggle_fsm", toggleRTL)
 ]
 
 def moduleLib : List RtlModule := [counter8, shiftreg2]
@@ -36,4 +37,5 @@ def main : IO Unit := do
     match emitVeryl target with
     | some s => IO.FS.writeFile (dir / s!"{fname}.veryl") s
     | none => throw (IO.userError s!"emitVeryl failed: {fname}")
-  IO.println s!"emitted {examples.length} examples to {dir}"
+  IO.FS.writeFile (dir / "mem_sp.veryl") (emitMemSP 4 8 16 "mem_sp")
+  IO.println s!"emitted {examples.length} examples + mem_sp to {dir}"

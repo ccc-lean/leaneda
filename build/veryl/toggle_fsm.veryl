@@ -1,0 +1,32 @@
+module toggle_fsm (
+    clk: input clock,
+    rst: input reset,
+    start: input logic,
+    stop: input logic,
+    run: output logic
+) {
+    var s: logic;
+
+    always_comb {
+        run = s;
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            s = 1'd0;
+        } else {
+            if s {
+                if stop {
+                    s = 1'd0;
+                } else {
+                    s = s;
+                }
+            } else {
+                if start {
+                    s = 1'd1;
+                } else {
+                    s = s;
+                }
+            }
+        }
+    }
+}

@@ -2,6 +2,17 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.6] — FSM IR 與記憶體模型
+
+### 新增
+- `LeanEDA.HLS.Fsm`：`FsmDecl` / `fsmStep`（fsmPick 遞迴語義）、
+  `fsmStep_bound` 可達性定理、`toggleFsm` 範例 + `toggleRTL` lowering +
+  `toggleRTL_refine` 精化定理（全輸入域）。
+- `LeanEDA.HLS.Memory`：`MemContents` 函數式記憶體、`memWrite` / `memRead`、
+  `memWrite_read` / `memWrite_ne` 一致性定理、`emitMemSP` 單埠同步記憶體
+  Veryl lowering（veryl check + transpile 通過）。
+- 範例輸出新增 `toggle_fsm`、`mem_sp`。
+
 ## [v0.5] — 排程 IR：DFG 與 ASAP
 
 ### 新增

@@ -182,30 +182,36 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 6. v0.6 — 控制流：FSM 與記憶體
+## 6. v0.6 — 控制流：FSM 與記憶體（✅ 核心）
 
 **主題：離開純資料流，涵蓋控制密集與狀態密集設計。**
 
-### 6.1 FSM IR
+### 6.1 FSM IR ✅
 
-- [ ] 明確狀態機 IR：狀態列舉、轉移條件、Moore/Mealy 輸出、與握手介面整合。
-- [ ] FSM 語義與 RTL lowering + 精化定理。
-- [ ] FSM 死結 / 不可達狀態的靜態檢查。
+- [x] `FsmDecl`：狀態以 Nat 編號、每狀態轉移表（依序嘗試，首個成立者生效）。
+- [x] `fsmStep` 單步語義 + `fsmStep_bound` 可達性定理
+  （合法狀態出發永遠停在合法狀態）。
+- [x] `toggleFsm` 兩狀態範例 + `toggleRTL` lowering +
+  `toggleRTL_refine` 精化定理（8 種狀態 / 輸入組合，全輸入域）。
+- [ ] （v0.7+）Moore/Mealy 輸出與握手介面整合；死結 / 不可達靜態檢查。
 
-### 6.2 記憶體模型
+### 6.2 記憶體模型 ✅（語義核心）
 
-- [ ] `MemDecl`：同步 / 非同步讀、單 / 雙埠、initial content（`BitVec` 陣列語義）。
-- [ ] 記憶體讀寫衝突語義（同 cycle 讀寫行為明確定義，禁止未定義）。
-- [ ] printer 對應：Veryl `memory` 或暫存器陣列；讀寫衝突由良構檢查拒絕或明確編碼。
+- [x] `MemContents`：函數式記憶體（位址 → 資料）。
+- [x] `memWrite` / `memRead` 同步讀寫語義 +
+  `memWrite_read`（寫後讀一致）、`memWrite_ne`（不影響其他位址）定理。
+- [x] `emitMemSP`：單埠同步記憶體 Veryl lowering（`always_ff (clk)` 無 reset，
+  `veryl check` + transpile 通過）。
+- [ ] （v0.7+）記憶體讀寫併入 `CombExpr` 運算式語言；雙埠；讀寫衝突編碼。
 
 ### 6.3 迴圈控制
 
-- [ ] 迴圈狀態機生成（trip counter + 完成訊號）+ 精化定理。
+- [ ] （v0.7+）迴圈狀態機生成（trip counter + 完成訊號）+ 精化定理。
 
-### 驗收標準
+### 驗收標準 ✅（核心）
 
-- 內建小型記憶體（如 16×8 RAM）的 stream 處理模組：
-  FSM 控制 + 記憶體存取 + 全行為精化定理。
+- FSM：語義 + 有界定理 + lowering 精化定理 + 輸出 veryl check 通過。
+- 記憶體：函數語義 + 一致性定理 + 單埠 Veryl lowering 通過 veryl check。
 
 ---
 

@@ -6,6 +6,8 @@ import LeanEDA.HLS.Hierarchy
 import LeanEDA.HLS.DSL
 import LeanEDA.HLS.MicroArch
 import LeanEDA.HLS.Schedule
+import LeanEDA.HLS.Fsm
+import LeanEDA.HLS.Memory
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg
