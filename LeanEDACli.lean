@@ -12,12 +12,13 @@ import LeanEDA
 import LeanEDA.HLS.Examples.Registry
 import LeanEDA.HLS.Vectors
 import LeanEDA.HLS.Sva
+import LeanEDA.HLS.MemSim
 
 open LeanEDA.HLS
 open LeanEDA.HLS.Registry
 
 def usage : String :=
-  "usage: leaneda [emit|check|report|vectors [name ...]|sva [name ...]]"
+  "usage: leaneda [emit|check|report|vectors [name ...]|sva [name ...]|mem]"
 
 /-- 全部範例（或指定名稱）的共模擬向量與測試平台（roadmap v1.4.2）。 -/
 def genVectors (dir : System.FilePath) (only : List String) (cycles : Nat) : IO UInt32 := do
@@ -56,12 +57,29 @@ def genSva (dir : System.FilePath) (only : List String) : IO UInt32 := do
   if n == 0 then IO.eprintln "no valid/ready output channels found"; return 1
   return 0
 
+/-- 記憶體語義對照（roadmap §2.7 P0-3）：emitMemSP/DP 的 Veryl 與語義模擬向量與測試平台。 -/
+def genMem (dir : System.FilePath) : IO UInt32 := do
+  IO.FS.createDirAll dir
+  let veryl := dir / ".." / "veryl"
+  IO.FS.createDirAll veryl
+  IO.FS.writeFile (veryl / "mem_sp.veryl") (emitMemSP 4 8 16 "mem_sp")
+  IO.FS.writeFile (veryl / "mem_dp.veryl") (emitMemDP 4 8 16 "mem_dp")
+  IO.FS.writeFile (dir / "mem_sp.vectors") (renderVectors (simSP 4 8 64))
+  IO.FS.writeFile (dir / "mem_sp_tb.sv")
+    (renderTb (memSPPorts 4 8) "mem_sp" "leaneda_examples_mem_sp" none false 16)
+  IO.FS.writeFile (dir / "mem_dp.vectors") (renderVectors (simDP 4 8 64))
+  IO.FS.writeFile (dir / "mem_dp_tb.sv")
+    (renderTb (memDPPorts 4 8) "mem_dp" "leaneda_examples_mem_dp" none false 16)
+  IO.println "wrote mem_sp / mem_dp: veryl sources, vectors and testbenches"
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["emit"] => Registry.emitAllTo ("build" / "veryl"); IO.println "emitted examples to build/veryl"; return 0
   | ["check"] => Registry.checkAll
   | ["report"] => Registry.reportAll; return 0
   | "sva" :: rest => genSva ("build" / "sim") rest
+  | ["mem"] => genMem ("build" / "sim")
   | "vectors" :: rest =>
     let cycles := 64
     genVectors ("build" / "sim") rest cycles

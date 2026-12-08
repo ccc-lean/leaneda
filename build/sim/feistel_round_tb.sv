@@ -22,7 +22,7 @@ module feistel_round_tb;
   initial begin
     tb_fd = $fopen("feistel_round.vectors", "r");
     if (tb_fd == 0) begin $display("VECTORS FAIL: cannot open vectors"); $finish; end
-    tb_k = 0; tb_errs = 0; rst = 1;
+    tb_k = 0; tb_errs = 0; rst = 1; 
     while (!$feof(tb_fd)) begin
       @(negedge clk);
       tb_code = $fscanf(tb_fd, "%h %h %h %h %h %h", rst_t, t_l, t_r, t_k, t_e_nl, t_e_nr);

@@ -2,6 +2,18 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.4.5] — 記憶體語義對照與 cosim 衛生（§2.7 P0-3 / P1-2）
+
+### 新增
+- `LeanEDA/HLS/MemSim.lean`：記憶體埠描述（`memSPPorts` / `memDPPorts`）與參考模擬（`simSP` / `simDP`，以 `memRead` / `memWrite` / `memDPStep` 為準）。
+- `leaneda mem`：產生 `emitMemSP` / `emitMemDP` 的 Veryl 原始檔、向量與 SystemVerilog 測試平台；cosim 納入 `mem_sp`、`mem_dp`。
+  寫後讀衝突（write-first）覆蓋 29 週期；竄改 write-first 的 mutant 會回報 MISMATCH。
+- `renderTb` 新增 `withRst`（無 reset 的 DUT）與 `warm`（略過前幾週期的比對，記憶體寫入階段的 X）。
+
+### 變更
+- `scripts/cosim.sh`：在 `build/sim/veryl` 複本內執行 `veryl build`，不再改寫已追蹤的 `build/veryl/*.sv`（P1-2）。
+- `.gitignore`：忽略 `build/sim/veryl/`。
+
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
 
 ### 新增

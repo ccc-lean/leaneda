@@ -69,7 +69,8 @@ def renderVectors (rows : List (List Nat)) : String :=
   String.intercalate "\n" (rows.map (fun r => String.intercalate " " (r.map hexStr))) ++ "\n"
 
 /-- 測試平台（SystemVerilog）：檔案基底名 `base`（向量檔 `base.vectors`、模組 `base_tb`），DUT 模組名 `dutName`。 -/
-def renderTb (m : RtlModule) (base dutName : String) (checker : Option String := none) : String :=
+def renderTb (m : RtlModule) (base dutName : String) (checker : Option String := none)
+    (withRst : Bool := true) (warm : Nat := 1) : String :=
   let ins := m.ports.filter (fun p => p.dir == .input)
   let outs := m.ports.filter (fun p => p.dir == .output)
   let rng (w : Nat) : String := s!"[{w}-1:0]"
@@ -78,19 +79,21 @@ def renderTb (m : RtlModule) (base dutName : String) (checker : Option String :=
   let tmpIn := ins.map (fun p => s!"  logic {rng p.width} t_{p.name};")
   let tmpOut := outs.map (fun p => s!"  logic {rng p.width} t_e_{p.name};")
   let conns := (ins ++ outs).map (fun p => s!".{p.name}({p.name})")
-  let nFields := 1 + ins.length + outs.length
+  let nFields := (if withRst then 1 else 0) + ins.length + outs.length
+  let rstCol : List String := if withRst then ["rst_t"] else []
+  let rstConn : String := if withRst then ".rst(rst), " else ""
+  let rstDecl : List String := if withRst then ["  logic rst;", "  logic rst_t;"] else []
+  let rstInit : String := if withRst then "rst = 1; " else ""
   let fmt := String.intercalate " " (List.replicate nFields "%h")
-  let scanArgs := String.intercalate ", " (["rst_t"] ++ ins.map (fun p => s!"t_{p.name}")
+  let scanArgs := String.intercalate ", " (rstCol ++ ins.map (fun p => s!"t_{p.name}")
     ++ outs.map (fun p => s!"t_e_{p.name}"))
-  let assigns := ["    rst = rst_t;"] ++ ins.map (fun p => s!"    {p.name} = t_{p.name};")
+  let assigns := (if withRst then ["    rst = rst_t;"] else []) ++ ins.map (fun p => s!"    {p.name} = t_{p.name};")
   let checks := outs.map (fun p =>
     s!"        if (tb_ok && {p.name} !== t_e_{p.name}) begin $display(\"MISMATCH {p.name} k=%0d got=%h exp=%h\", tb_k, {p.name}, t_e_{p.name}); tb_errs = tb_errs + 1; end")
   let lines : List String :=
     [s!"module {base}_tb;",
-     "  logic clk = 0;",
-     "  logic rst;",
-     "  logic rst_t;"] ++ inDecl ++ outDecl ++ tmpIn ++ tmpOut ++
-    [s!"  {dutName} dut (.clk(clk), .rst(rst), {String.intercalate ", " conns});"] ++
+     "  logic clk = 0;"] ++ rstDecl ++ inDecl ++ outDecl ++ tmpIn ++ tmpOut ++
+    [s!"  {dutName} dut (.clk(clk), {rstConn}{String.intercalate ", " conns});"] ++
     (match checker with
      | some cn => [s!"  {cn} chk (.clk(clk), .rst(rst), {String.intercalate ", " conns});"]
      | none => []) ++
@@ -104,14 +107,14 @@ def renderTb (m : RtlModule) (base dutName : String) (checker : Option String :=
      "  initial begin",
      s!"    tb_fd = $fopen(\"{base}.vectors\", \"r\");",
      "    if (tb_fd == 0) begin $display(\"VECTORS FAIL: cannot open vectors\"); $finish; end",
-     "    tb_k = 0; tb_errs = 0; rst = 1;",
+     s!"    tb_k = 0; tb_errs = 0; {rstInit}",
      "    while (!$feof(tb_fd)) begin",
      "      @(negedge clk);",
      s!"      tb_code = $fscanf(tb_fd, \"{fmt}\", {scanArgs});",
      s!"      if (tb_code == {nFields}) begin"] ++
     assigns ++
     ["      #1;",
-     "      tb_ok = (tb_k >= 1);"] ++
+     s!"      tb_ok = (tb_k >= {warm});"] ++
     checks.map (fun c => "  " ++ c) ++
     ["      tb_k = tb_k + 1;",
      "      end",

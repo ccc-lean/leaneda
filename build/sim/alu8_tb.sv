@@ -20,7 +20,7 @@ module alu8_tb;
   initial begin
     tb_fd = $fopen("alu8.vectors", "r");
     if (tb_fd == 0) begin $display("VECTORS FAIL: cannot open vectors"); $finish; end
-    tb_k = 0; tb_errs = 0; rst = 1;
+    tb_k = 0; tb_errs = 0; rst = 1; 
     while (!$feof(tb_fd)) begin
       @(negedge clk);
       tb_code = $fscanf(tb_fd, "%h %h %h %h %h", rst_t, t_op, t_a, t_b, t_e_y);

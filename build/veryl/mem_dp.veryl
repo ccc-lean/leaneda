@@ -1,0 +1,23 @@
+module mem_dp (
+    clk: input clock,
+    waddr: input logic<4>,
+    wdata: input logic<8>,
+    we: input logic,
+    raddr: input logic<4>,
+    rdata: output logic<8>
+) {
+    var mem: logic<8>[16];
+
+    always_ff (clk) {
+        if we {
+            mem[waddr] = wdata;
+        }
+    }
+    always_comb {
+        if we && (raddr == waddr) {
+            rdata = wdata;
+        } else {
+            rdata = mem[raddr];
+        }
+    }
+}

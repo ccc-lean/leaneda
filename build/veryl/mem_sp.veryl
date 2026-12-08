@@ -1,6 +1,5 @@
 module mem_sp (
     clk: input clock,
-    rst: input reset,
     addr: input logic<4>,
     wdata: input logic<8>,
     we: input logic,

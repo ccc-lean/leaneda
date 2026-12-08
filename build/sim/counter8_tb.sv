@@ -16,7 +16,7 @@ module counter8_tb;
   initial begin
     tb_fd = $fopen("counter8.vectors", "r");
     if (tb_fd == 0) begin $display("VECTORS FAIL: cannot open vectors"); $finish; end
-    tb_k = 0; tb_errs = 0; rst = 1;
+    tb_k = 0; tb_errs = 0; rst = 1; 
     while (!$feof(tb_fd)) begin
       @(negedge clk);
       tb_code = $fscanf(tb_fd, "%h %h %h", rst_t, t_en, t_e_cnt_out);

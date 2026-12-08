@@ -30,7 +30,7 @@ module fir4_sched_tb;
   initial begin
     tb_fd = $fopen("fir4_sched.vectors", "r");
     if (tb_fd == 0) begin $display("VECTORS FAIL: cannot open vectors"); $finish; end
-    tb_k = 0; tb_errs = 0; rst = 1;
+    tb_k = 0; tb_errs = 0; rst = 1; 
     while (!$feof(tb_fd)) begin
       @(negedge clk);
       tb_code = $fscanf(tb_fd, "%h %h %h %h %h %h %h %h %h %h", rst_t, t_c0, t_c1, t_c2, t_c3, t_x0, t_x1, t_x2, t_x3, t_e_y);

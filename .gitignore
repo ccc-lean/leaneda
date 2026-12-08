@@ -7,3 +7,4 @@ build/sim/tb_*
 build/sim/obj_*/
 build/sim/sva_*
 build/sim/*.log
+build/sim/veryl/

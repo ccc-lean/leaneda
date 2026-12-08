@@ -1,17 +1,21 @@
 #!/bin/sh
-# LeanEDA — 共模擬（roadmap v0.9 / v1.4.2）：IR 期望值 vs. Veryl 產生的 SystemVerilog（iverilog）
-# 用法：./scripts/cosim.sh   （需 iverilog；對全部範例逐一比對）
+# LeanEDA — 共模擬（roadmap v0.9 / v1.4.2 / §2.7 P0-3）：IR／語義期望值 vs. Veryl 產生的 SystemVerilog（iverilog）
+# 用法：./scripts/cosim.sh
+# 注意：veryl build 在 build/sim/veryl（複本）內執行，不改寫已追蹤的 build/veryl 產物（§2.7 P1-2）。
 set -e
 lake build leaneda
 .lake/build/bin/leaneda vectors
+.lake/build/bin/leaneda mem
 .lake/build/bin/leaneda emit
-(cd build/veryl && veryl build > /dev/null)
+rm -rf build/sim/veryl
+cp -R build/veryl build/sim/veryl
+(cd build/sim/veryl && veryl build > /dev/null)
 cd build/sim
 fail=0
 for tb in *_tb.sv; do
   case "$tb" in *_sva_tb.sv) continue ;; esac
   n=${tb%_tb.sv}
-  if iverilog -g2012 -o "tb_$n" "$tb" "../veryl/$n.sv" && vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
+  if iverilog -g2012 -o "tb_$n" "$tb" "veryl/$n.sv" && vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
     echo "PASS $n"
   else
     echo "FAIL $n"; fail=1
