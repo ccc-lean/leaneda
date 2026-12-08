@@ -2,6 +2,13 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.3.4] — 排程視圖清理
+
+### 移除（實驗性 API）
+- `asapEntries` / `asapEntries_head`（v1.2.0 新增）：累加方向與 `asapAux` 相反，未證明等價，予以刪除。
+  依 API.md，`asap` 系列為實驗 API，minor 版可調整；`asapEntries` 不在凍結表中。
+  正式排程正確性以 `validSchedule` / `asap_valid`（v1.3.1）為準。
+
 ## [v1.3.3] — Moore / Mealy 輸出與 toggle 遷移
 
 ### 新增

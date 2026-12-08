@@ -91,32 +91,11 @@ example : ¬bindingOk [("t1", 1), ("t2", 1)] [{ node := "t1", unit := "mul1" },
     { node := "t2", unit := "mul1" }] := by
   decide
 
-/-! ## 一般化排程引理（roadmap v1.2 §2.4） -/
+/-! ## 一般化排程引理（roadmap v1.2 §2.4）
 
-/-! ## 一般化排程引理（roadmap v1.2 §2.4） -/
-
-/--
-排程項目視圖：`asapEntries nodes acc` 為 nodes 依序產生的 (target, cycle)
-串列（accumulator `acc` 為既有項目，節點依賴可查閱先前項目）。
-
-**狀態（v1.3.1）**：此為 v1.2 已發佈的排程項目視圖，與 `asapAux` 並存；
-兩者累加方向相反（`asapAux` prepend、此處 append），未證明二者等價。
-正式的排程正確性請使用 `validSchedule` / `asap_valid`（見下）。
+`asapEntries` / `asapEntries_head`（v1.2 的排程項目視圖）已於 v1.3.4 移除：
+其累加方向與 `asapAux` 相反，未能證明等價；正式的排程正確性以下方 `validSchedule` / `asap_valid` 為準。
 -/
-def asapEntries : List DfgNode → List (SigId × Nat) → List (SigId × Nat)
-  | [], _ => []
-  | n :: rest, acc =>
-    let c := 1 + max ((acc.lookup n.lhs).getD 0) ((acc.lookup n.rhs).getD 0)
-    (n.target, c) :: asapEntries rest (acc ++ [(n.target, c)])
-
-/--
-一般化 dep-cycle 引理（頭節點形式）：排程項目串列中，
-頭節點 n 的 cycle == 1 + max（acc 中各依賴的 cycle）。
--/
-theorem asapEntries_head (n : DfgNode) (rest : List DfgNode) (acc : List (SigId × Nat)) :
-    (asapEntries (n :: rest) acc).lookup n.target =
-      some (1 + max ((acc.lookup n.lhs).getD 0) ((acc.lookup n.rhs).getD 0)) := by
-  simp only [asapEntries, List.lookup_cons, beq_self_eq_true]
 
 /-! ## 排程依賴驗證（roadmap v1.3.1 §2.5.4） -/
 

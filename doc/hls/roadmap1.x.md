@@ -215,11 +215,13 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   陳述不變（API 凍結，名稱與語義保留）。Veryl 輸出的文字可能改變，需重新 `veryl check`。
 - [x] 驗收：`scripts/check_examples.sh` 通過；`toggleRTL_refine` 名稱與陳述不變。
 
-### 2.6.3 v1.3.4 — asapEntries ↔ asapAux 等價
+### 2.6.3 v1.3.4 — asapEntries 處理
 
-- [ ] 在 `topoUnique` 前提下證明：`asapEntries` 產生的項目（按目標查表）與 `asapAux` 的結果一致。
-- [ ] 若證明成本過高，改為刪除 `asapEntries` 並更新 CHANGELOG（屬破壞性移除，需於 minor 版說明）。
-- [ ] 驗收：定理編譯通過，或刪除且 `lake build` 通過。
+- [x] **決定：刪除** `asapEntries` / `asapEntries_head`（未採等價證明）。理由：其累加方向與 `asapAux` 相反，
+  等價證明需要獨立的歸納結構（與 `asapAux_defining` 類似但另起一套），成本高於其價值；
+  `asap` 系列在 API.md 中標為實驗（minor 版可調整），且 `asapEntries` 不在 API 凍結表中。
+  正式的排程正確性以 `validSchedule` / `asap_valid` 為準。
+- [x] 驗收：刪除後 `lake build` 通過，且無其他引用。
 
 ### 2.5 不在本節範圍（延後）
 
