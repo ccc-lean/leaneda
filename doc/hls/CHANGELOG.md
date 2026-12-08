@@ -2,6 +2,14 @@
 
 格式參考 Keep a Changelog；語義版本政策見 roadmap v1.0。
 
+## [v0.8] — 效能證明與資源報告
+
+### 新增
+- `LeanEDA.HLS.Perf`：
+  - `pipeN_steady` 穩態吞吐定理（1 data/cycle，任意級數）+ `pipeNStep_full`
+  - `pipe3_full` 填充定理（latency = 3，搭配 v0.4 精確 latency）
+  - `resourceReport` 資源報告 + 參數化資源成長定理（counterOf w regBits = w）
+
 ## [v0.7] — 證明自動化與參數化
 
 ### 新增

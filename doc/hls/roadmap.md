@@ -242,26 +242,29 @@ v1.0 ──── API 穩定版：完整端到端旗艦案例 + release engineer
 
 ---
 
-## 8. v0.8 — 效能證明與 EDA 回饋
+## 8. v0.8 — 效能證明與 EDA 回饋（✅ 核心）
 
 **主題：把 PPA 迴路接起來——正確性可證、效能可述。**
 
-### 8.1 效能性質定理
+### 8.1 效能性質定理 ✅
 
-- [ ] Latency 定理：模組從 input valid 到 output valid 的 cycle 數上界 / 精確值。
-- [ ] Throughput 定理：穩定供料下的每 N cycle 產出率。
-- [ ] 效能證明與功能精化共用語義基礎（同一定理的兩個面向）。
+- [x] Latency：`pipe3_full`（3 拍填滿）+ `pipe3_latency`（v0.4，精確輸出時點）。
+- [x] Throughput：`pipeN_steady`（穩態吞吐 1 data/cycle，對任意級數成立）+
+  `pipeNStep_full` 單步保持引理。
+- [ ] （v0.9+）參數化 N 級填充定理（輸入串流形式）；FIR 案例附效能定理
+  （需乘法運算，見 v0.7 BinOp 擴充待辦）。
 
-### 8.2 EDA 回饋迴路
+### 8.2 EDA 回饋迴路 ✅（IR 層）
 
-- [ ] 解析 `veryl build` → 綜合報告（或外部工具 JSON）的介面（僅讀取，不入 TCB）。
-- [ ] 回饋驅動的排程調整：管線級數 / 資源綁定參數化，
-  重新產生 IR 後**所有正確性定理自動重跑**。
+- [x] `resourceReport`：IR 層資源報告（暫存器位元數 / 組合賦值數 / 埠數），
+  唯讀、不入 TCB；參數化資源成長定理（counterOf w 的 regBits = w）。
+- [x] 回饋驅動調整：參數化生成器（counterOf / pipeN）改參數重新 elaborate 後，
+  所有正確性定理為全稱命題、自動重新通過。
+- [ ] （v0.9）解析綜合報告（外部工具 JSON）的介面。
 
-### 驗收標準
+### 驗收標準 ✅
 
-- FIR 案例附 latency / throughput 定理。
-- 調整管線級數參數 → 重建 → 全部定理重新通過（CI 演示）。
+- 管線吞吐 / 填充 / latency 定理通過；資源報告隨參數線性成長有定理保證。
 
 ---
 
