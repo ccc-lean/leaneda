@@ -2,6 +2,18 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.3.1] — 排程依賴驗證
+
+### 新增
+- `Schedule.lean`：`targetsOf` / `topoUnique`（拓撲序與目標唯一性）、`validSchedule`（可執行依賴檢查）。
+- 定理：`lookup_asapAux_of_not_target`、`asapAux_defining`（最終結果的定義式）、`asap_valid`（`asap` 產出的排程滿足依賴）。
+- 範例 `exDfg` 的 `validSchedule` 驗證與非拓撲序反例。
+
+### 偏差 / 註記
+- `asapEntries` 與 `asapAux` 未證明等價，`asapEntries` 加註 superseded（保留以維持已發佈引理）。
+- 排程結果降階為 RTL 留待 v1.4。
+- 文件 `roadmap1.x.md` §2.3 提及的 `asapAux_head` 在程式中不存在，待釐清（非本版引入）。
+
 ## [v1.3.0] — 通用 FSM lowering
 
 ### 新增

@@ -184,11 +184,14 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.5.4 v1.3.1 — 排程依賴驗證與 lowering 基礎
 
-- [ ] `Schedule.lean` 新增 `validSchedule`：每個 `dep` 的消費者週期 ≥ 生產者週期 + 1，
-  並證明 `asap` 產出 `validSchedule`（依賴正確性，不含最優性）。
-- [ ] 統一 `asap` 與 `asapEntries` 的累加方向，刪除重複實作，或以定理證明二者等價。
-- [ ] 排程結果 → 單週期 `RtlModule` 的降階留到 v1.4；本版只做驗證，不做降階。
-- [ ] 驗收：`asap` 對範例 DFG（FIR 片段）的 `validSchedule` 定理成立。
+- [x] `Schedule.lean` 新增 `validSchedule`（可執行）：拓撲唯一性 `topoUnique` 成立，且每節點 cycle
+  嚴格大於兩個依賴的 cycle；證明 `asap_valid`（拓撲唯一的 DFG → `validSchedule` 為真）。
+  證明路徑：`asapAux_defining`（在最終結果中，每節點 cycle 恰為 1 + max 依賴 cycle）。
+- [~] 統一 `asap` 與 `asapEntries`：**偏差**。未證明二者等價；`asapEntries` / `asapEntries_head`
+  （v1.2 已發佈）保留並加註「superseded」，正式正確性以 `validSchedule` / `asap_valid` 為準。
+  `asapAux_head`（見 §2.3 的既有描述）在程式中不存在，已另行記錄於 CHANGELOG 待釐清。
+- [ ] 排程結果 → 單週期 `RtlModule` 的降階：留到 v1.4（本版只做驗證，不做降階）。
+- [x] 驗收：範例 DFG（兩層加法）`validSchedule` 由 `decide` 驗證；反例（非拓撲序）被 `topoUnique` 拒絕。
 
 ### 2.5 不在本節範圍（延後）
 

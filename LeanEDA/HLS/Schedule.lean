@@ -98,7 +98,10 @@ example : ¬bindingOk [("t1", 1), ("t2", 1)] [{ node := "t1", unit := "mul1" },
 /--
 排程項目視圖：`asapEntries nodes acc` 為 nodes 依序產生的 (target, cycle)
 串列（accumulator `acc` 為既有項目，節點依賴可查閱先前項目）。
-與 `asapAux` 的關係（reverse 形式）需 accumulator-form 引理，延後至 v1.3。
+
+**狀態（v1.3.1）**：此為 v1.2 已發佈的排程項目視圖，與 `asapAux` 並存；
+兩者累加方向相反（`asapAux` prepend、此處 append），未證明二者等價。
+正式的排程正確性請使用 `validSchedule` / `asap_valid`（見下）。
 -/
 def asapEntries : List DfgNode → List (SigId × Nat) → List (SigId × Nat)
   | [], _ => []
@@ -114,5 +117,130 @@ theorem asapEntries_head (n : DfgNode) (rest : List DfgNode) (acc : List (SigId 
     (asapEntries (n :: rest) acc).lookup n.target =
       some (1 + max ((acc.lookup n.lhs).getD 0) ((acc.lookup n.rhs).getD 0)) := by
   simp only [asapEntries, List.lookup_cons, beq_self_eq_true]
+
+/-! ## 排程依賴驗證（roadmap v1.3.1 §2.5.4） -/
+
+/-- 節點目標名稱串列。 -/
+def targetsOf (nodes : List DfgNode) : List SigId := nodes.map (·.target)
+
+/--
+拓撲序與目標唯一性檢查：對每個節點 n（位於串列中的位置）
+- 其依賴 lhs / rhs 不是 n 本身或之後節點的目標（節點只依賴先前節點或外部輸入）；
+- n 的目標不是之後節點的目標（雙重驅動）。
+-/
+def topoUnique : List DfgNode → Bool
+  | [] => true
+  | n :: rest =>
+    decide (n.lhs ∉ targetsOf (n :: rest)) && decide (n.rhs ∉ targetsOf (n :: rest))
+    && decide (n.target ∉ targetsOf rest) && topoUnique rest
+
+/--
+排程依賴驗證（可執行）：拓撲唯一性成立，且每個節點的 cycle 嚴格大於其兩個依賴的 cycle
+（外部輸入 cycle = 0，故只讀輸入的節點 cycle ≥ 1）。
+-/
+def validSchedule (df : Dataflow) (sched : List (SigId × Nat)) : Bool :=
+  topoUnique df.nodes &&
+    df.nodes.all (fun n =>
+      decide (cycleOf sched n.lhs < cycleOf sched n.target)
+      && decide (cycleOf sched n.rhs < cycleOf sched n.target))
+
+/-- 查表不受「目標不含 x 的節點」之 prepend 影響。 -/
+theorem lookup_asapAux_of_not_target (nodes : List DfgNode) :
+    ∀ (A : List (SigId × Nat)) (x : SigId),
+    (∀ m ∈ nodes, m.target ≠ x) → (asapAux A nodes).lookup x = A.lookup x := by
+  induction nodes with
+  | nil => intro A x _; rfl
+  | cons m rest ih =>
+    intro A x h
+    have hmx : m.target ≠ x := h m (List.mem_cons_self ..)
+    have hb : (x == m.target) = false := by simpa [beq_iff_eq] using hmx.symm
+    have := ih ((m.target, 1 + max ((A.lookup m.lhs).getD 0) ((A.lookup m.rhs).getD 0)) :: A) x
+      (fun k hk => h k (List.mem_cons_of_mem _ hk))
+    simp only [asapAux]
+    rw [this]
+    simp [List.lookup, hb]
+
+theorem mem_targetsOf_of_mem {k : DfgNode} {rest : List DfgNode} (hk : k ∈ rest) :
+    k.target ∈ targetsOf rest := by
+  unfold targetsOf; exact List.mem_map.2 ⟨k, hk, rfl⟩
+
+/--
+定義式（歸納）：在 topoUnique 前提下，排程結果中每個節點的目標 cycle
+恰等於 1 + max（其依賴在**最終**結果中的 cycle）。
+-/
+theorem asapAux_defining (nodes : List DfgNode) :
+    ∀ (A : List (SigId × Nat)), topoUnique nodes = true →
+    ∀ n ∈ nodes, (asapAux A nodes).lookup n.target =
+      some (1 + max (((asapAux A nodes).lookup n.lhs).getD 0)
+                    (((asapAux A nodes).lookup n.rhs).getD 0)) := by
+  induction nodes with
+  | nil => intro A _ n hn; cases hn
+  | cons m rest ih =>
+    intro A htu n hn
+    simp only [topoUnique, Bool.and_eq_true] at htu
+    obtain ⟨⟨⟨h1b, h2b⟩, h3b⟩, h4⟩ := htu
+    have h1 := of_decide_eq_true h1b
+    have h2 := of_decide_eq_true h2b
+    have h3 := of_decide_eq_true h3b
+    have hm_rest : ∀ k ∈ rest, k.target ≠ m.target :=
+      fun k hk heq => h3 (heq ▸ mem_targetsOf_of_mem hk)
+    have hl_rest : ∀ k ∈ rest, k.target ≠ m.lhs :=
+      fun k hk heq => h1 (List.mem_cons_of_mem _ (heq ▸ mem_targetsOf_of_mem hk))
+    have hr_rest : ∀ k ∈ rest, k.target ≠ m.rhs :=
+      fun k hk heq => h2 (List.mem_cons_of_mem _ (heq ▸ mem_targetsOf_of_mem hk))
+    have hl_ne : m.lhs ≠ m.target := fun heq => h1 (heq ▸ List.mem_cons_self ..)
+    have hr_ne : m.rhs ≠ m.target := fun heq => h2 (heq ▸ List.mem_cons_self ..)
+    have hL1 : (asapAux ((m.target, 1 + max ((A.lookup m.lhs).getD 0)
+                ((A.lookup m.rhs).getD 0)) :: A) rest).lookup m.target
+          = some (1 + max ((A.lookup m.lhs).getD 0) ((A.lookup m.rhs).getD 0)) := by
+      rw [lookup_asapAux_of_not_target rest _ m.target hm_rest]
+      simp [List.lookup]
+    have hLl : (asapAux ((m.target, 1 + max ((A.lookup m.lhs).getD 0)
+                ((A.lookup m.rhs).getD 0)) :: A) rest).lookup m.lhs = A.lookup m.lhs := by
+      rw [lookup_asapAux_of_not_target rest _ m.lhs hl_rest]
+      have hb : (m.lhs == m.target) = false := by simpa [beq_iff_eq] using hl_ne
+      simp [List.lookup, hb]
+    have hLr : (asapAux ((m.target, 1 + max ((A.lookup m.lhs).getD 0)
+                ((A.lookup m.rhs).getD 0)) :: A) rest).lookup m.rhs = A.lookup m.rhs := by
+      rw [lookup_asapAux_of_not_target rest _ m.rhs hr_rest]
+      have hb : (m.rhs == m.target) = false := by simpa [beq_iff_eq] using hr_ne
+      simp [List.lookup, hb]
+    simp only [asapAux]
+    rcases List.mem_cons.1 hn with rfl | hn'
+    · rw [hL1, hLl, hLr]
+    · exact ih _ h4 n hn'
+
+/--
+ASAP 排程的依賴正確性（roadmap v1.3.1）：拓撲唯一的 DFG 經 `asap` 排程後，
+`validSchedule` 成立。
+-/
+theorem asap_valid (df : Dataflow) (h : topoUnique df.nodes = true) :
+    validSchedule df (asap df) = true := by
+  unfold validSchedule
+  rw [h, Bool.true_and, List.all_eq_true]
+  intro n hn
+  have hdef := asapAux_defining df.nodes [] h n hn
+  have hdef' : cycleOf (asap df) n.target
+      = 1 + max (cycleOf (asap df) n.lhs) (cycleOf (asap df) n.rhs) := by
+    unfold cycleOf asap; rw [hdef]; simp
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  rw [hdef']
+  omega
+
+/-- 範例 DFG：t1 = a + b；t2 = t1 + c（t1 為前置節點）。 -/
+def exDfg : Dataflow where
+  name := "ex"
+  inputs := []
+  output := { name := "y", width := 8, dir := .output }
+  nodes := [ { target := "t1", op := .add, lhs := "a", rhs := "b" },
+             { target := "t2", op := .add, lhs := "t1", rhs := "c" } ]
+
+example : validSchedule exDfg (asap exDfg) = true := by decide
+
+/-- 反例：依賴指向後方節點（非拓撲序）→ 拓撲檢查拒絕。 -/
+example : topoUnique
+    [ { target := "t1", op := .add, lhs := "t2", rhs := "b" },
+      { target := "t2", op := .add, lhs := "a", rhs := "b" } ] = false := by
+  decide
 
 end LeanEDA.HLS
