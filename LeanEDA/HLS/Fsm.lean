@@ -353,4 +353,58 @@ def deadFsm : FsmDecl where
 
 example : unreachableStates deadFsm = [2] := by decide
 
+/-! ## 多步精化（roadmap v1.3.2 §2.6.1） -/
+
+/-- FSM 軌跡：第 t 週期開始時的狀態編號；每週期輸入為 `inp t`。 -/
+def fsmTrace (f : FsmDecl) (sw : Nat) (inp : Nat → State) : Nat → Nat
+  | 0 => 0
+  | t + 1 => fsmStep f (fsmTrace f sw inp t)
+      (setSig (inp t) "s" ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩)
+
+/--
+RTL 逐週期語義：第 t 週期的 `s` 暫存器值。每週期以 `stepClock` 執行 `fsmToRtl` 模組，
+環境為 `inp t` 加上當前暫存器值。
+-/
+def fsmRegTrace (f : FsmDecl) (sw : Nat) (ports : List PortDecl) (name : String)
+    (inp : Nat → State) : Nat → Option (Σ w : Nat, BitVec w)
+  | 0 => some ⟨sw, BitVec.ofNat sw 0⟩
+  | t + 1 => do
+    let cur ← fsmRegTrace f sw ports name inp t
+    let st' ← stepClock (fsmToRtl f sw ports name) (setSig (inp t) "s" cur) false
+    st' "s"
+
+/--
+多步精化（roadmap v1.3.2）：在前提下，RTL 每週期的暫存器值與 FSM 軌跡一致，
+且 FSM 狀態始終合法。前提：
+- `0 < numStates`、`numStates ≤ 2^sw`；
+- 轉移目標皆 < numStates；
+- 每週期的轉移條件在該週期環境下為 1 bit。
+-/
+theorem fsmToRtl_trace (f : FsmDecl) (sw : Nat) (ports : List PortDecl) (name : String)
+    (inp : Nat → State)
+    (hpos : 0 < f.numStates) (hsw : f.numStates ≤ 2 ^ sw)
+    (htgt : ∀ s < f.numStates, ∀ p ∈ f.trans s, p.2 < f.numStates)
+    (hwf : ∀ t, ∀ s < f.numStates, ∀ p ∈ f.trans s, ∃ b : BitVec 1,
+        evalExpr (setSig (inp t) "s" ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩) p.1
+          = some ⟨1, b⟩) :
+    ∀ t, fsmTrace f sw inp t < f.numStates ∧
+      fsmRegTrace f sw ports name inp t
+        = some ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩ := by
+  intro t
+  induction t with
+  | zero => simp [fsmTrace, fsmRegTrace, hpos]
+  | succ t ih =>
+    obtain ⟨hlt, hreg⟩ := ih
+    have hbound := fsmStep_bound f (fsmTrace f sw inp t)
+      (setSig (inp t) "s" ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩) htgt hlt
+    refine ⟨?_, ?_⟩
+    · exact hbound
+    · have hs : (setSig (inp t) "s" ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩) "s"
+          = some ⟨sw, BitVec.ofNat sw (fsmTrace f sw inp t)⟩ := setSig_self _ _ _
+      have hr := fsmToRtl_refine f sw ports name _ (fsmTrace f sw inp t) hsw hlt hs (hwf t)
+      rw [fsmRegTrace, hreg]
+      dsimp only [bind, Option.bind]
+      rw [hr]
+      simp [setSig_self, fsmTrace]
+
 end LeanEDA.HLS

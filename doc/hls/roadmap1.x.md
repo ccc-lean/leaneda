@@ -200,11 +200,11 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.6.1 v1.3.2 — 多步 FSM 精化
 
-- [ ] 定義逐週期語義 `fsmRegTrace`（每週期以 `stepClock` 執行 `fsmToRtl` 模組，輸入由 `inp t` 給出）
+- [x] 定義逐週期語義 `fsmRegTrace`（每週期以 `stepClock` 執行 `fsmToRtl` 模組，輸入由 `inp t` 給出）
   與 FSM 軌跡 `fsmTrace`。
-- [ ] 定理 `fsmToRtl_trace`：在 `numStates ≤ 2^sw`、轉移目標有界、條件 1 bit 的前提下，
+- [x] 定理 `fsmToRtl_trace`：在 `numStates ≤ 2^sw`、轉移目標有界、條件 1 bit 的前提下，
   所有 t 滿足 `fsmRegTrace t == 2^sw 編碼的 fsmTrace t`。
-- [ ] 驗收：編譯通過；`fsmTrace` 與單步 `fsmStep` 的定義一致（由定義式直接得出）。
+- [x] 驗收：編譯通過；`fsmTrace` 與單步 `fsmStep` 的定義一致（由定義式直接得出）。
 
 ### 2.6.2 v1.3.3 — Moore / Mealy 輸出與 toggle 遷移
 

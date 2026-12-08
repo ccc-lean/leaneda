@@ -2,6 +2,13 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.3.2] — 多步 FSM 精化
+
+### 新增
+- `fsmTrace`（FSM 軌跡）、`fsmRegTrace`（以 `stepClock` 逐週期執行 `fsmToRtl` 的暫存器值）。
+- `fsmToRtl_trace`：多步精化定理（前提：`0 < numStates`、`numStates ≤ 2^sw`、轉移目標有界、條件 1 bit），
+  對所有週期 t，RTL 暫存器值 == `fsmTrace t` 的 sw bit 編碼，且狀態合法。
+
 ## [v1.3.1] — 排程依賴驗證
 
 ### 新增
