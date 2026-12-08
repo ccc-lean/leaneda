@@ -17,6 +17,7 @@ import LeanEDA.HLS.Fifo2RTL
 import LeanEDA.HLS.MemRegs
 import LeanEDA.HLS.PipeRTL
 import LeanEDA.HLS.Fifo4RTL
+import LeanEDA.HLS.SkidRTL
 import LeanEDA.HLS.Printer
 import LeanEDA.HLS.Examples.Counter
 import LeanEDA.HLS.Examples.ShiftReg

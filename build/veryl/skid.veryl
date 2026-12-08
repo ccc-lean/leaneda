@@ -1,0 +1,88 @@
+module skid (
+    clk: input clock,
+    rst: input reset,
+    in_valid: input logic,
+    in_d: input logic<8>,
+    out_ready: input logic,
+    in_ready: output logic,
+    out_valid: output logic,
+    out_d: output logic<8>
+) {
+    var mv: logic;
+    var md: logic<8>;
+    var sv: logic;
+    var sd: logic<8>;
+
+    always_comb {
+        in_ready = (sv ^ 1'd1);
+        out_valid = mv;
+        out_d = md;
+    }
+    always_ff (clk, rst) {
+        if_reset {
+            mv = 1'd0;
+        } else {
+            if (mv & out_ready) {
+                mv = (sv | (in_valid & (sv ^ 1'd1)));
+            } else {
+                if mv {
+                    mv = mv;
+                } else {
+                    mv = (in_valid & (sv ^ 1'd1));
+                }
+            }
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            md = 8'd0;
+        } else {
+            if (mv & out_ready) {
+                if sv {
+                    md = sd;
+                } else {
+                    md = in_d;
+                }
+            } else {
+                if mv {
+                    md = md;
+                } else {
+                    md = in_d;
+                }
+            }
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            sv = 1'd0;
+        } else {
+            if (mv & out_ready) {
+                sv = 1'd0;
+            } else {
+                sv = ((mv & (in_valid & (sv ^ 1'd1))) | sv);
+            }
+        }
+    }
+
+    always_ff (clk, rst) {
+        if_reset {
+            sd = 8'd0;
+        } else {
+            if (mv & out_ready) {
+                if sv {
+                    sd = in_d;
+                } else {
+                    sd = 8'd0;
+                }
+            } else {
+                if (mv & (in_valid & (sv ^ 1'd1))) {
+                    sd = in_d;
+                } else {
+                    sd = sd;
+                }
+            }
+        }
+    }
+}

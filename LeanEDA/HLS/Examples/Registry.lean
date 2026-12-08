@@ -22,6 +22,7 @@ import LeanEDA.HLS.Fifo2RTL
 import LeanEDA.HLS.MemRegs
 import LeanEDA.HLS.PipeRTL
 import LeanEDA.HLS.Fifo4RTL
+import LeanEDA.HLS.SkidRTL
 
 namespace LeanEDA.HLS.Registry
 
@@ -45,6 +46,7 @@ def examples : List (String × RtlModule) := [
   ("mem_regs", memRegs4x8),
   ("pipe_n3", pipe3RTL8),
   ("fifo4", fifo4Rtl 8),
+  ("skid", skidRtl 8),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

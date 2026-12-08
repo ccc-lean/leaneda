@@ -38,6 +38,7 @@
 - `LeanEDA/HLS/PipeRTL.lean`：`pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_step` / `pipeNRTL_fold`（對應 `pipeNStep` / `pipeNFold`）；Registry `pipe_n3`。
 - `LeanEDA/HLS/Fifo4RTL.lean`：深度 4 FIFO 的 RTL（`fifo4Rtl`，槽位有效位表示）與精化 `fifo4Rtl_refine`（對應 `fifoNStep 4`，所有佇列形狀與控制輸入）；Registry `fifo4`。
 - `LeanEDA/HLS/PipeFill.lean`：`pipeNFold_eq`（串流閉式）、`pipeN_stream`（內容為最近 N 筆輸入）、`pipeN_fill`（N 筆 valid 後全級 valid）。
+- `LeanEDA/HLS/SkidRTL.lean`：skid buffer 的 RTL（`skidRtl`，主槽／側槽四個暫存器）與精化 `skidRtl_refine`（對應 `skidStep`）；Registry `skid`。
 - `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
 
 ## [v1.4.4] — 層級扁平化正確性與 Fifo2 RTL（§2.7 P0-1 / P0-2）
