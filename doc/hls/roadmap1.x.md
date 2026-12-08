@@ -1,7 +1,7 @@
 # LeanEDA HLS — 路線圖 1.x（v1.1 → v2.0）
 
 版本：1.0
-狀態：規劃中
+狀態：進行中（v1.1–v1.3.4、v1.4.1–v1.4.3 與 §2.7 P0 系列已完成；見各節勾選與 §2.7 表）
 前置：[roadmap.md](roadmap.md)（v0.1 → v1.0.0 已完成並發佈）
 
 本文件承接 roadmap v0.1–v1.0 中**所有標記延後 / 未完成的項目**，
@@ -122,8 +122,8 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 ### 2.4 一般化排程正確性（承接：v0.5「一般化 dep-cycle 引理」）✅（引理）
 
-- [x] `asapAux_head`：目標唯一性前提下，任意 DFG 節點的排程 cycle
-  == 1 + max(依賴 cycle)（一般化引理，歸納證明）。
+- [ ] `asapAux_head`（**不存在於程式中**，原勾選有誤）：目標唯一性前提下的 DFG 節點排程定義式，
+  實際對應的是 `asapAux_defining`（v1.3.1，`Schedule.lean`）。
 - [ ] （v1.3+）任意 DFG 的自動 lowering（排程驅動管線暫存器插入）。
 
 ### 驗收標準 ✅（核心）
@@ -202,7 +202,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 - [x] `Schedule.lean` 新增 `validSchedule`（可執行）：拓撲唯一性 `topoUnique` 成立，且每節點 cycle
   嚴格大於兩個依賴的 cycle；證明 `asap_valid`（拓撲唯一的 DFG → `validSchedule` 為真）。
   證明路徑：`asapAux_defining`（在最終結果中，每節點 cycle 恰為 1 + max 依賴 cycle）。
-- [~] 統一 `asap` 與 `asapEntries`：**偏差**。未證明二者等價；`asapEntries` / `asapEntries_head`
+- [~] 統一 `asap` 與 `asapEntries`（**已於 §2.6.3 / v1.3.4 處理：刪除 `asapEntries`**）：**偏差**。未證明二者等價；`asapEntries` / `asapEntries_head`
   （v1.2 已發佈）保留並加註「superseded」，正式正確性以 `validSchedule` / `asap_valid` 為準。
   `asapAux_head`（v1.2 §2.4 的既有描述）在程式中不存在，已另行記錄於 CHANGELOG 待釐清。
 - [ ] 排程結果 → 單週期 `RtlModule` 的降階：留到 v1.4（本版只做驗證，不做降階）。

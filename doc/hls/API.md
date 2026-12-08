@@ -47,15 +47,23 @@
 | 宣告 | 類別 | 穩定性 |
 |------|------|:---:|
 | `RegStage` / `regStageStep` / `Fifo2` / `fifo2Step` / `Pipe3` / `pipe3Step` / `pipe3Fold` | 微架構 | 凍結（v1.0） |
-| `regStageRTL` / `regStageRTL_refine` | lowering | 凍結 |
-| `DfgNode` / `Dataflow` / `asap` / `asapAux` | 排程 | 實驗（minor 版可能調整） |
-| `FsmDecl` / `fsmStep` / `fsmPick` / `fsmStep_bound` / `toggleRTL` / `toggleRTL_refine` | FSM | 凍結（v1.0） |
-| `MemContents` / `memWrite` / `memRead` / `emitMemSP` | 記憶體 | 凍結（v1.0） |
+| `regStageRTL` / `regStageRTL_refine` | lowering | 凍結（**v1.4.3 行為修正**：空暫存器接受輸入；見 CHANGELOG） |
+| `fifo2Rtl` / `fifo2Rtl_refine` / `fifo2Witness` | lowering | 實驗（v1.4.4 新增） |
+| `DfgNode` / `Dataflow` / `asap` / `asapAux` / `validSchedule` / `asap_valid` | 排程 | 實驗（minor 版可能調整） |
+| `dfgToRtl` / `dfgRun` / `dfgRTL_refine` / `addTree4` | 流水化降階 | 實驗（v1.4.1 新增） |
+| `FsmDecl` / `fsmStep` / `fsmPick` / `fsmStep_bound` / `toggleRTL_refine` | FSM | 凍結（v1.0） |
+| `MemContents` / `memWrite` / `memRead` / `memDPStep` | 記憶體語義 | 凍結（v1.0） |
+| `emitMemSP` / `emitMemDP` | 記憶體 emitter | 凍結（輸出合約）；**v1.2.2 移除未使用的 `rst` 埠**；`leaneda mem` 共模擬（v1.4 P0-3） |
+| `toggleRTL` | FSM | 凍結（v1.0 API）；**v1.3.3 改由通用 lowering 產生**（`toggleRTL_refine` 陳述不變） |
+| `fsmToRtl` / `fsmToRtlOut` / `fsmToRtl_refine` / `fsmToRtl_trace` / `fsmReach` / `unreachableStates` | 通用 FSM lowering | 實驗（v1.3.0–v1.3.3 新增） |
 | `counterOf` / `counterOf_reset_eq` / `counterOf_step_inc_eq` | 參數化 | 凍結 |
 | `pipeNStep` / `pipeNFold` / `pipeN_idle` / `pipeN_steady` / `pipeNStep_full` | 參數化管線 | 凍結 |
 | `resourceReport` | 資源報告 | 凍結（欄位新增走 minor） |
 | `aluMux` / `aluMux_eq_spec` / `alu8_refine_bv` | 自動化 | 凍結 |
 | `hls_simp` | tactic | 實驗（無參版本凍結） |
+| `flattenModule_single` / `addInst_stepClock_iff` / `counter8Top_flat_correct` | 層級正確性 | 實驗（v1.4.4 新增，限單一實例） |
+| `svaChecker` / `regStage_hold` | 握手斷言 | 實驗（v1.4.3 新增，不入 TCB） |
+| `renderVectors` / `renderTb` / `simVectors` | 共模擬工具 | 實驗（不入 TCB） |
 
 ### 1.6 CLI（`leaneda` 執行檔）
 

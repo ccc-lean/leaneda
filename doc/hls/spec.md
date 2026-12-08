@@ -390,8 +390,8 @@ leaneda/
 | M3 | Veryl printer（§9） | `emitVeryl counter8` 輸出可通過 `veryl check`，transpile 得到 SystemVerilog | ✅（Veryl 0.23 實測） |
 | M4 | 多步歸納 | 「致能 n 週期後 cnt = cur + ofNat 8 n」證明完成 | ✅ |
 | M5 | 微架構 IR | valid/ready 握手模組 + 精化定理 | ✅ 語義與 FIFO / skid 定理（`Handshake.lean` 於 v1.2.1 修復編譯）；通用 lowering 見 [roadmap1.x.md](roadmap1.x.md) §2.5 |
-| M6 | 通用控制 lowering | FSM → RTL 精化定理 | 規劃中（[roadmap1.x.md](roadmap1.x.md) v1.3.0）|
-| M7 | 排程依賴驗證 | `asap` 產出的排程滿足依賴 | 規劃中（[roadmap1.x.md](roadmap1.x.md) v1.3.1）|
+| M6 | 通用控制 lowering | FSM → RTL 精化定理 | ✅（`fsmToRtl_refine` / `fsmToRtl_trace` / `fsmToRtlOut_refine`；v1.3.0–v1.3.3）|
+| M7 | 排程依賴驗證 | `asap` 產出的排程滿足依賴 | ✅（`asap_valid`，v1.3.1；降階 `dfgRTL_refine`，v1.4.1）|
 
 ---
 
