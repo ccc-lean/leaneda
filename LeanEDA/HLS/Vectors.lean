@@ -19,7 +19,8 @@ namespace LeanEDA.HLS
 def enumL {α : Type} (xs : List α) : List (Nat × α) := (List.range xs.length).zip xs
 
 /-- 第 t 週期、第 i 個輸入的確定性激勵值（寬度 w）。 -/
-def stimVal (t i w : Nat) : Nat := ((t + 1) * (2 * i + 3) * 2654435761 + i * 7919) / 65536 % (2 ^ w)
+def stimVal (t i w : Nat) : Nat :=
+  (((t + 1) * (2 * i + 3) * 11400714819323198485 + i * 7919) % 2 ^ 64) / 2 ^ 32 % 2 ^ w
 
 /-- 十六進位字串（無前綴）。 -/
 def hexStr (n : Nat) : String := String.mk (Nat.toDigits 16 n)

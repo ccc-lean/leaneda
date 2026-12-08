@@ -34,6 +34,7 @@
 ### 新增
 - `LeanEDA/HLS/FifoOrder.lean`：`fifoN_order`（輸出為被接受輸入序列的前綴、佇列為後綴）、`fifoN_inv_run`、
   `fifoN_no_pop_when_empty`、`fifo2_abs_step`（fifo2 與 fifoN 2 一致；前提 r1v → r0v）、`fifo2_inv_step`。
+- `LeanEDA/HLS/MemRegs.lean`：小深度記憶體併入 IR（`memRegsRTL`，2^aw 字暫存器陣列）與精化 `memRegsRTL_refine`（對應 `memRead` / `memWrite`）；Registry `mem_regs`。
 - `LeanEDA/HLS/PipeFill.lean`：`pipeNFold_eq`（串流閉式）、`pipeN_stream`（內容為最近 N 筆輸入）、`pipeN_fill`（N 筆 valid 後全級 valid）。
 - `LeanEDA/HLS/SkidOrder.lean`：`skid_order_step`（抽象佇列的單步順序）、`skid_inv_step`、`skid_inReady_no_comb_path`。
 
@@ -68,6 +69,7 @@
   reg_stage：通過；竄改斷言（`|=> !out_valid`）時回報 `Assertion failed`。
 
 ### 變更
+- 向量激勵改為 64 位元乘法混合（`stimVal`）：舊雜湊的低位元幾乎恆為 0，導致記憶體位址只覆蓋 0。
 - 向量激勵改為雜湊式（每通道獨立），預設 64 週期；先前 `in_valid` 與 `out_ready` 的奇偶相關使停頓情境無法覆蓋。
 - `scripts/cosim.sh` 排除 `*_sva_tb.sv`，14 個範例全部 PASS。
 
