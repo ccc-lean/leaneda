@@ -147,7 +147,7 @@ structure PortDecl where
 
 ```lean
 inductive BinOp where
-  | add | sub | and | or | xor | eq | ult
+  | add | sub | and | or | xor | eq | ult | mul | shl | lshr
   deriving DecidableEq, Repr
 
 inductive CombExpr where
@@ -164,6 +164,7 @@ inductive CombExpr where
 
 - `mux`：`cond` 必須為 1 bit；兩分支位寬必須一致（否則位寬推導失敗，見 §8）。
 - `bin`：算術 / 位元運算要求左右同寬，結果同寬；`eq` / `ult` 結果為 1 bit。
+  `mul` 為截斷語義（低 w bit）；`shl` / `lshr` 為邏輯位移，位移量為運算式（`BitVec.shiftLeft` / `shiftRight`）。
 - `zext` / `trunc`：顯式目標寬度 `newWidth`，禁止隱式擴充 / 截斷。
 
 ### 6.2 暫存器與模組
@@ -357,17 +358,25 @@ leaneda/
 ├── lean-toolchain
 ├── lakefile.toml
 ├── LeanEDA.lean               # root module
-├── LeanEDA/
-│   └── HLS/
-│       ├── Basic.lean         # §5–§6：型別、RTL IR 資料結構
-│       ├── Semantic.lean      # §7：evalExpr / stepClock / runCycles
-│       ├── Width.lean         # §8：inferWidth / buildWidthEnv
-│       ├── Printer.lean       # §9：Veryl backend
-│       └── Examples/
-│           └── Counter.lean   # counter8 + reset/step/歸納定理
-└── doc/
-    └── hls/
-        └── spec.md            # 本文件
+├── LeanEDA/HLS/
+│   ├── Basic.lean             # §5–§6：型別、RTL IR 資料結構
+│   ├── Semantic.lean          # §7：evalExpr / stepClock / runCycles
+│   ├── Width.lean             # §8：inferWidth / buildWidthEnv
+│   ├── WF.lean                # 良構檢查 checkModule（名稱、拓撲、mux 位置、位寬）
+│   ├── Printer.lean           # §9：Veryl backend
+│   ├── DSL.lean               # combinator 與 hls_simp 證明工具
+│   ├── Hierarchy.lean         # 模組實例扁平化
+│   ├── Fsm.lean               # FSM 控制 IR 與 toggle lowering
+│   ├── Loop.lean              # 定界迴圈語義與累加器 lowering
+│   ├── Memory.lean            # 同步記憶體模型與獨立 emitter
+│   ├── MicroArch.lean         # RegStage / Fifo2 / Pipe3 微架構語義
+│   ├── Handshake.lean         # FifoN / Skid / combStage、FSM 語法出口檢查
+│   ├── Schedule.lean          # DFG、ASAP 排程、資源衝突偵測
+│   ├── Param.lean             # 參數化生成器與證明自動化
+│   ├── Perf.lean              # 管線吞吐 / 資源報告
+│   └── Examples/              # Counter、ShiftReg、Alu、Fir、Hierarchy 等案例
+├── doc/hls/                   # 規格、API、路線圖、變更紀錄
+└── scripts/                   # cosim、範例檢查
 ```
 
 ---
@@ -380,7 +389,9 @@ leaneda/
 | M2 | 位寬推導（§8） | `buildWidthEnv counter8 = some env`；位寬不良模組被拒絕 | ✅ |
 | M3 | Veryl printer（§9） | `emitVeryl counter8` 輸出可通過 `veryl check`，transpile 得到 SystemVerilog | ✅（Veryl 0.23 實測） |
 | M4 | 多步歸納 | 「致能 n 週期後 cnt = cur + ofNat 8 n」證明完成 | ✅ |
-| M5 | 微架構 IR | valid/ready 握手模組 + 精化定理 | 規劃中（見 [roadmap.md](roadmap.md) v0.4）|
+| M5 | 微架構 IR | valid/ready 握手模組 + 精化定理 | ✅ 語義與 FIFO / skid 定理（`Handshake.lean` 於 v1.2.1 修復編譯）；通用 lowering 見 [roadmap1.x.md](roadmap1.x.md) §2.5 |
+| M6 | 通用控制 lowering | FSM → RTL 精化定理 | 規劃中（[roadmap1.x.md](roadmap1.x.md) v1.3.0）|
+| M7 | 排程依賴驗證 | `asap` 產出的排程滿足依賴 | 規劃中（[roadmap1.x.md](roadmap1.x.md) v1.3.1）|
 
 ---
 

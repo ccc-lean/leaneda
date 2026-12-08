@@ -2,6 +2,16 @@
 
 格式參考 Keep a Changelog；語義版本政策見 doc/hls/API.md §2。
 
+## [v1.2.1] — 編譯修補與誠實命名
+
+### 新增
+- `Handshake.lean` 納入根模組（`LeanEDA.lean` import）；FIFO 容量 / 穩定定理重寫並通過編譯。
+
+### 修正
+- 移除除錯用 `trace_state`。
+- `fsmNoDeadlock` 更名為 `fsmHasExit`，docstring 明載為語法出口檢查、非活性證明。
+- `spec.md`：補 `mul` / `shl` / `lshr`，套件樹改為實際模組，M5 狀態更新，新增 M6 / M7 規劃列。
+
 ## [v1.2.0] — 迴圈與記憶體
 
 ### 新增
