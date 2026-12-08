@@ -91,3 +91,40 @@ theorem top2_sem (flat : RtlModule) (hflat : flattenDeep lib2 5 top2 = some flat
   rfl
 
 end LeanEDA.HLS
+
+/-! ## 負向測試（roadmap v1.4 P0-1：層級扁平化的 fail-safe） -/
+
+namespace LeanEDA.HLS
+
+/-- 負向 1：子模組輸入 `en` 未連線 → 扁平化後的 `u0_en` 未定義，必須被 checkModule 拒絕（精確錯誤見下）。 -/
+def counter8TopUnconnected : RtlModule where
+  name := "counter8_top_unconnected"
+  syncReset := true
+  ports := counter8.ports
+  insts := [
+    { instName := "u0"
+      childName := "counter8"
+      conns := [("cnt_out", "cnt_out")] }
+  ]
+
+example : (flattenModule lib counter8TopUnconnected).isSome = true := by rfl
+/-- 未連線埠經扁平化後以 regWidthMismatch 被拒絕（u0_cnt 的 enable 讀取未定義的 u0_en）。 -/
+example : (flattenModule lib counter8TopUnconnected).bind checkModule
+    = some (.regWidthMismatch "u0_cnt") := by decide
+
+/-- 負向 2：父層已存在 `u0_cnt`（與子模組內部暫存器前綴化後同名）→ 名稱衝突必須被偵測。 -/
+def counter8TopCollide : RtlModule where
+  name := "counter8_top_collide"
+  syncReset := true
+  ports := counter8.ports
+  regs := [ { name := "u0_cnt", width := 8, resetVal := 0#8, nextExpr := .const 8 0#8 } ]
+  insts := [
+    { instName := "u0"
+      childName := "counter8"
+      conns := [("en", "en"), ("cnt_out", "cnt_out")] }
+  ]
+
+example : (flattenModule lib counter8TopCollide).bind checkModule = some (.nameConflict "u0_cnt") := by
+  decide
+
+end LeanEDA.HLS
