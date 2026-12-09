@@ -24,6 +24,8 @@
 | C4 | 綜合報告 JSON 解析（外部工具輸出 → 面積／時序回饋） | §4.2 | 待定（需先定 schema） |
 | C5 | 資源綁定的共用 pass 與精化（多運算共用功能單元） | §2.3 | v2.3 |
 
+RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（SigId）、[RFC-0002](rfc/rfc-0002-memread-cexpr.md)（memRead）。
+
 ## 2. 版本規劃
 
 ### v2.0.0 — 破壞性變更包（SigId 與記憶體原語）
