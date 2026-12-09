@@ -277,6 +277,16 @@
 | theorem | `combStage_refine` | 精化：組合段輸出 == f 輸入（定義即引理） |
 | def | `fsmHasExit` | 語法出口檢查：每個狀態至少有一條指向「其他狀態」的轉移 |
 
+## `LeanEDA.HLS.Helpers`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| abbrev | `var'` | 訊號參考 |
+| def | `regChain` | n 級暫存器鏈：第 0 級取 `src`，第 k 級取第 k-1 級；名稱 `base_k` |
+| def | `vrPorts` | 「valid / ready / data」一組埠 |
+| def | `delayLineRTL` | 範例：3 級延遲線（輸入 x，輸出 y = x 延遲 3 拍） |
+| theorem | `regChain_length` | `regChain` 產生恰 n 個暫存器 |
+
 ## `LeanEDA.HLS.Hierarchy`
 
 | 種類 | 宣告 | 說明 |
@@ -309,6 +319,15 @@
 | theorem | `updateRegs_bwd` | 暫存器更新（反向）：子模組成功 ⟹ 扁平成功，且結果對應 |
 | theorem | `addInst_stepClock_iff` | 扁平化保持單步語義（roadmap §2.7 P0-1b） |
 | theorem | `flattenModule_single` | 單一實例的包裝模組經 flattenModule 等於 addInst（子模組為扁平、且父層只含該實例） |
+
+## `LeanEDA.HLS.IRVerilog`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `vDecl` | 寬度標註 |
+| def | `vExpr` | 運算式降階：回傳（引用名稱或字面值，下一個節點編號，產生的行） |
+| def | `vPort` | 埠宣告（Verilog） |
+| def | `refVerilog` | 參考 Verilog：模組名 `m.name ++ "_ref"`，埠順序 clk, rst, 使用者埠 |
 
 ## `LeanEDA.HLS.Loop`
 
@@ -413,6 +432,25 @@
 | def | `pipeNFold` | N 級管線多步執行 |
 | theorem | `pipeNStep_idle` | 單步空閒保持（對 din 任意：無效輸入不會讓任何級變 valid） |
 | theorem | `pipeN_idle` | 參數化空閒保持定理：全空 N 級管線在任意多拍無效輸入下維持全空 |
+
+## `LeanEDA.HLS.PathRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `renameE` | 運算式的訊號更名 |
+| def | `renameReg` | 單一暫存器（無致能）的更名 |
+| def | `σF` | FIFO 的更名：out_ready ↦ rdy_f |
+| def | `σS` | skid 的更名：in_valid ↦ v_s、in_d ↦ d_s |
+| theorem | `evalExpr_rename` | 更名保持求值：在更名後的狀態上求值 == 在原狀態上以 σ 讀取 |
+| def | `pathComb` | 路徑的組合（rdy_f、v_s、d_s 先於使用它們的 in_ready） |
+| def | `pathRtl` | 組成路徑的 RTL（寬度 w）：FIFO4 的暫存器（更名）、skid 的暫存器（更名） |
+| theorem | `updateRegs_each_some` | 更新成功 ⇒ 每個暫存器的次態皆成功 |
+| theorem | `stepClock_regs_value` | 單步成功 ⇒ 各暫存器寫入其組合階段下的次態 |
+| theorem | `nextRegVal_congr` | 次態只依賴 nextExpr 讀取的訊號（無致能） |
+| theorem | `nextRegVal_rename` | 更名後的暫存器次態 == 在更名後狀態上的次態 |
+| def | `isCombName` | 訊號是否為組合輸出（in_ready / out_valid / out_d） |
+| def | `avoidsComb` | 運算式不讀取任何組合輸出名稱 |
+| theorem | `evalExpr_avoids` | 不讀組合輸出的運算式，在兩個於非組合名稱上一致的狀態上求值相同 |
 
 ## `LeanEDA.HLS.Perf`
 
