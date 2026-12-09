@@ -1,7 +1,9 @@
 # LeanEDA HLS — 路線圖 2.x（v2.0 → v2.x）
 
 版本：1.0（規劃稿）
-狀態：規劃中。1.x 已於 v1.4.9 收尾（見 [roadmap1.x.md](roadmap1.x.md) 與 [CHANGELOG.md](CHANGELOG.md)）。
+狀態：v2.x 各版已依序完成（v2.0.0 → v2.7.0，每版一個 commit；見 [CHANGELOG.md](CHANGELOG.md)）。
+多數版本採**範圍縮減**（見各版「範圍縮減」段）：通用的共用 pass、ILP、IR 內建時鐘域、多域交錯語義、有號／飽和定點、浮點、巨集前端等延後為 v2.x.x 候選。
+驗證閘門（全部通過）：`lake build`、`check_examples`、cosim 35/35、SVA 9/9、docgen、perf；LEC 為部分執行（見 CHANGELOG 各版）。
 前置：roadmap1.x §5（v2.0 候選）與 §2.8 / §2.7 的延後項目。
 
 ---
