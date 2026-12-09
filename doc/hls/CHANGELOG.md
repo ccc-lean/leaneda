@@ -491,3 +491,26 @@
 ### 與 roadmap3.x 規劃的差異
 - 檔案位置改為 `LeanEDA/HLS/TensorIR.lean`（原規劃 `LeanEDA/Tensor/`），以沿用 `docgen.py` 的掃描範圍。
 - `sumAxis` 縮為 `sum`（全體加總，輸出形狀 `[1]`）；依軸縮減可由 matmul 乘全 1 向量表達，延後。
+
+## [v3.1.0] — 張量圖降階與端到端精化定理
+
+### 新增
+- `LeanEDA/HLS/TensorLower.lean`：
+  - `lowerDf`：已驗證的 `TGraph` 完全展開為 `Dataflow`。葉節點（`input`/`const`）的元素成為輸入埠 `v_a_i`；
+    `bin` 逐元素成為 DFG 節點；`matmul` 每個輸出元素成為乘積鏈加加法鏈（中間訊號 `v_a_idx_l_0|1`）。
+  - `dfgToRtlM`、`dfgTraceM`、`dfgRTLM_refine`：多輸出版的 DFG → RTL 與其精化定理（每個輸出埠為節點暫存器的組合別名）。
+  - `lower_sem`：**一般性**的降階語義定理。最終狀態若為降階 DFG 的不動點、葉元素值正確，則每個張量元素訊號等於 `TGraph.eval`。
+  - `tensorRTL_refine`：端到端定理。`eval` 成功得到 out，且 RTL 在每個輸出元素的排程週期之後一拍，`y_i` 等於 out 的第 i 個元素。
+  - `lowerChecks`：結構前提（拓撲序、名稱不重複、輸入／輸出不衝突）的可判定檢查；具體的圖以 `decide` 驗證。
+  - 實例：`tmm2_refine`（2×2 矩陣乘）、`tlin2_refine`（線性層 `x·W + b`）。
+- Registry：`tmm2`、`tlin2`；check_examples、cosim 37/37、SVA、LEC（兩者皆 PASS，有界 40 拍）。
+
+### 變更
+- `TensorIR.lean`：`inferShapesAux`、`TNode.shapeOf`（`bin`）、`TGraph.validate` 改以 `if` 表達檢查（原為 `for`／`unless`），
+  語義不變，便於證明。
+
+### 範圍縮減（相對 roadmap3.x 規劃）
+- 結構前提（名稱單射、拓撲序）沒有一般性證明，而是對每個具體的圖以 `decide` 檢查 `lowerChecks`。
+  語義部分（`lower_sem`）為一般性證明。大圖的 `decide` 成本為 O(n²)，因此大型設計改走 v3.3 的時間多工路徑。
+- `const` 節點在 v3.1 仍以輸入埠表示（值由初始狀態綁定）；常數 ROM 留給 v3.3。
+- `relu` / `sum` 尚不可降階（`TNode.lowerable`），於 v3.2 加入。

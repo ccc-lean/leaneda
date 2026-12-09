@@ -34,6 +34,7 @@ import LeanEDA.HLS.SharedUnit
 import LeanEDA.HLS.CDC
 import LeanEDA.HLS.FixedPoint
 import LeanEDA.HLS.DSLOps
+import LeanEDA.HLS.TensorLower
 
 namespace LeanEDA.HLS.Registry
 
@@ -72,6 +73,8 @@ def examples : List (String × RtlModule) := [
   ("fix_mul", fixMulRtl),
   ("fix_add", fixAddRtl),
   ("ops_acc", opsAcc),
+  ("tmm2", tensorRtl "tmm2" tMatmul2),
+  ("tlin2", tensorRtl "tlin2" tLin2),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

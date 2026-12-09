@@ -47,7 +47,7 @@
 - [ ] 範例：`relu(x·W + b)` 的 2×2、4×4 版本；`#eval` 測試與 `decide` 等式。
 - 驗收：`eval` 對範例的結果以 `decide`／`rfl` 驗證；形狀錯誤的圖被 `validate` 拒絕（負面測試）。
 
-### v3.1.0 — 純量化降階與端到端定理（只含 `add`/`sub`/`mul`/`matmul`）
+### v3.1.0 — 純量化降階與端到端定理（只含 `add`/`sub`/`mul`/`matmul`）— **已完成**（結構前提以 `decide` 逐例檢查；見 CHANGELOG）
 
 - [ ] `lower : TGraph → Dataflow`：固定形狀下完全展開，每個張量元素對應一組 `SigId`
   （命名規則 `t{node}_{flatIdx}`），`matmul` 展開為乘加鏈。

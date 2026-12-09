@@ -32,3 +32,4 @@ import LeanEDA.HLS.Examples.Registry
 import LeanEDA.HLS.Examples.LeanCipher
 import LeanEDA.HLS.Examples.Fir
 import LeanEDA.HLS.TensorIR
+import LeanEDA.HLS.TensorLower

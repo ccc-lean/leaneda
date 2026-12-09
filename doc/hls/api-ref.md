@@ -750,6 +750,37 @@
 | def | `tBadRef` | 引用較晚節點的圖 |
 | def | `tEnvLin` | 範例輸入：x = [5, 6]；矩陣輸入 [[1,2],[3,4]] 與 [[5,6],[7,8]] |
 
+## `LeanEDA.HLS.TensorLower`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `tName` | 由自然數串列產生訊號名稱：`[3, 7]` ↦ `"v_3_7"` |
+| def | `TNode.dflt` | 預設節點（`getD` 用） |
+| def | `mmAcc` | matmul 第 idx 個輸出元素在加法鏈第 l 步的訊號（l = 0 時為第一個乘積） |
+| def | `elName` | 節點 a 的第 i 個元素所在的訊號 |
+| def | `TNode.isLeaf` | 是否為葉節點（`input` / `const`，其元素由外部輸入埠提供） |
+| def | `leafVal` | 葉節點的資料：`input` 取自 env，`const` 取自常數 |
+| def | `mmChain` | matmul 輸出元素 idx 的乘加鏈節點（A 為 m×k、B 為 k×n） |
+| def | `lowerNode` | 單一張量節點降階出的 DFG 節點 |
+| def | `leafPorts` | 葉節點 a 的輸入埠 |
+| def | `outAliases` | 輸出別名：(輸出埠名稱, 來源訊號) |
+| def | `lowerDf` | 張量圖 → DFG（`output` 欄位只是佔位；多輸出見 `outAliases` 與 `dfgToRtlM`） |
+| def | `dfgToRtlM` | DFG → RTL（多輸出）：節點暫存器 + 每個輸出埠一條組合別名 |
+| def | `tensorRtl` | 由已驗證的圖直接產生 RTL（驗證失敗時為空模組） |
+| def | `EnvOk` | 輸入資料長度與宣告形狀一致 |
+| def | `TNode.lowerable` | v3.1 可降階的節點（`relu` / `sum` 於 v3.2 加入） |
+| theorem | `lower_sem` | 降階的語義正確性：最終狀態為降階 DFG 的不動點、葉節點值正確 ⇒ 每個元素訊號等於參考語義 |
+| theorem | `combM` | 輸出別名的組合階段：每個輸出埠寫入來源訊號的值，其餘訊號不變 |
+| theorem | `stepM_ok` | 多輸出版的單步保持性（對應 `step_ok`） |
+| def | `dfgTraceM` | 多輸出 RTL 的逐週期軌跡 |
+| theorem | `dfgRTLM_refine` | 多輸出流水化 RTL 精化定理（對應 `dfgRTL_refine`）：節點暫存器在 cycle(n) 之後等於順序語義 F 的值； 每個輸出埠在其來源的 cycle 之後一拍等於 F 的來源值 |
+| def | `lowerChecks` | 降階結果的結構前提（皆可判定；對具體的圖以 `decide` 檢查） |
+| theorem | `tensorRTL_refine` | 張量圖 → RTL 的端到端精化定理（roadmap3.x v3.1.0） |
+| def | `tMatmul2Shapes` | 2×2 矩陣乘的形狀表 |
+| def | `tLin2` | 1×2 · 2×2 再逐元素加 1×2（線性層，無 ReLU） |
+| theorem | `tmm2_refine` | 2×2 矩陣乘的 RTL 精化（`tensorRTL_refine` 的實例）：每個輸出埠在排程後等於參考語義 |
+| theorem | `tlin2_refine` | 線性層 `x·W + b` 的 RTL 精化（W、b 為常數，由 I 綁定） |
+
 ## `LeanEDA.HLS.Vectors`
 
 | 種類 | 宣告 | 說明 |

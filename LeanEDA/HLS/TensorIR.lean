@@ -69,11 +69,9 @@ def TNode.shapeOf {w : Nat} (shapes : List Shape) (i : Nat) : TNode w → Except
   | .const s d =>
     if d.length = s.numel then pure s
     else throw s!"節點 {i}: 常數資料長度 {d.length} 與形狀 {s} 不符"
-  | .bin _ a b => do
-    let sa := shapes.getD a []
-    let sb := shapes.getD b []
-    unless sa = sb do throw s!"節點 {i}: 逐元素運算形狀不符 {sa} vs {sb}"
-    pure sa
+  | .bin _ a b =>
+    if shapes.getD a [] = shapes.getD b [] then pure (shapes.getD a [])
+    else throw s!"節點 {i}: 逐元素運算形狀不符 {shapes.getD a []} vs {shapes.getD b []}"
   | .matmul a b =>
     match shapes.getD a [], shapes.getD b [] with
     | [m, k], [k', n] =>
@@ -88,11 +86,11 @@ def TNode.shapeOf {w : Nat} (shapes : List Shape) (i : Nat) : TNode w → Except
 /-- 依序推導所有節點的形狀，並檢查引用只指向較早節點。 -/
 def inferShapesAux {w : Nat} (i : Nat) (acc : List Shape) : List (TNode w) → Except String (List Shape)
   | [] => pure acc
-  | n :: rest => do
-    for r in n.refs do
-      unless r < i do throw s!"節點 {i} 引用了較晚（或自己）的節點 {r}"
-    let s ← n.shapeOf acc i
-    inferShapesAux (i + 1) (acc ++ [s]) rest
+  | n :: rest =>
+    if n.refs.all (· < i) then do
+      let s ← n.shapeOf acc i
+      inferShapesAux (i + 1) (acc ++ [s]) rest
+    else throw s!"節點 {i} 引用了較晚（或自己）的節點 {n.refs}"
 
 /-- 整張圖的形狀推導。 -/
 def TGraph.inferShapes {w : Nat} (g : TGraph w) : Except String (List Shape) :=
@@ -101,9 +99,8 @@ def TGraph.inferShapes {w : Nat} (g : TGraph w) : Except String (List Shape) :=
 /-- 靜態檢查：引用、形狀、常數長度、輸出索引皆合法；成功時回傳各節點形狀。 -/
 def TGraph.validate {w : Nat} (g : TGraph w) : Except String (List Shape) := do
   let shapes ← g.inferShapes
-  unless g.output < g.nodes.length do
-    throw s!"輸出節點索引 {g.output} 超出範圍（共 {g.nodes.length} 個節點）"
-  pure shapes
+  if g.output < g.nodes.length then pure shapes
+  else throw s!"輸出節點索引 {g.output} 超出範圍（共 {g.nodes.length} 個節點）"
 
 /-! ## 參考語義 -/
 
