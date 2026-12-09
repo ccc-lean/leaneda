@@ -40,6 +40,19 @@
 | structure | `ModuleInst` | 子模組實例（roadmap v0.2） |
 | def | `setSig` | 狀態更新：`setSig st id v k` 在 `k = id` 時為 `some v`，否則沿用 `st k` |
 
+## `LeanEDA.HLS.CDC`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `domOf` | 訊號的時鐘域（未列出者為 ""） |
+| def | `isSyncStage` | 同步器第一級：單位元、次態為單一訊號的直接複製 |
+| def | `combCrossOk` | 組合路徑不跨域：每個組合賦值讀取的訊號與目標同域 |
+| def | `regCrossOk` | 暫存器跨域讀取只允許同步器第一級（單位元直接複製） |
+| def | `cdcOk` | CDC 靜態規則 |
+| def | `sync2` | 兩級同步器（單位元）：輸入 din → 暫存器 s1 → 暫存器 s2 → 輸出 dout |
+| def | `badCombCross` | 反例：組合直通跨域（din 在 A，組合輸出在 B）被拒絕 |
+| theorem | `sync2_delay` | 同步器的延遲：兩個時脈邊緣後，s2 等於第一個邊緣前的 din |
+
 ## `LeanEDA.HLS.CombStageRTL`
 
 | 種類 | 宣告 | 說明 |

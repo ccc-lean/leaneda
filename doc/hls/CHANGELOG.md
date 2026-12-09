@@ -437,3 +437,16 @@
 - roadmap2.x 規劃中的「ILP 排程」列為跳過（不引入外部求解器）；本版品質比較基準為 ASAP（下界與無約束等價）。
 - 未證明列表排程的長度上界（makespan ≤ 常數 × ASAP）；需要時另立項。
 
+## [v2.5.0] — 跨時鐘域（CDC）的靜態規則與兩級同步器（範圍縮減）
+
+### 新增
+- `LeanEDA/HLS/CDC.lean`：時鐘域對應 `domOf`；靜態規則 `cdcOk`（組合路徑不得跨域；暫存器跨域只允許單位元直接複製的同步器第一級 `isSyncStage`）。
+- 定理（無 `sorry`）：`cdcOk_comb_same_domain`、`cdcOk_reg_cross_is_sync`、`sync2_delay`（兩級同步器延遲兩拍）。
+- 範例：`sync2` 通過規則（`decide`）；組合直通跨域的 `badCombCross` 被拒絕。
+- Registry `sync2`；cosim 32/32、SVA 9/9、veryl check 通過。
+
+### 範圍縮減（相對 roadmap2.x 規劃）
+- **未做**：IR 內建時鐘域型別（會是破壞性變更；本版以外部對應表標示域，不改 IR）。
+- **未做**：多時鐘域的交錯（interleaving）語義與跨域的 `stepClock` 組合；非同步 FIFO 的形式證明。
+- 規則是**充分條件**的靜態檢查：通過即保證組合路徑同域與暫存器跨域為同步器形式；不涵蓋亞穩態機率等物理性質。
+
