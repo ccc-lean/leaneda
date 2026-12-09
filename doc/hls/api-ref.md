@@ -383,6 +383,30 @@
 | def | `vPort` | 埠宣告（Verilog） |
 | def | `refVerilog` | 參考 Verilog：模組名 `m.name ++ "_ref"`，埠順序 clk, rst, 使用者埠 |
 
+## `LeanEDA.HLS.ListSched`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `occ` | 某拍已佔用的運算數 |
+| def | `findSlot` | 自 c 起（至多 fuel 次）尋找第一個有空位（occ < k）的 cycle；找不到則回傳最後搜尋的 cycle |
+| def | `listSchedAux` | 列表排程（依序放置各節點） |
+| def | `listSched` | 資料流圖的列表排程 |
+| theorem | `findSlot_spec` | 搜尋的正確性：若搜尋範圍內存在空位，則回傳的 cycle 有空位且不早於起點 |
+| theorem | `exists_free` | 鴿籠原理：k ≥ 1 時，自任一起點起、長度 \|placed\|+1 的範圍內必有空位 |
+| theorem | `listSchedAux_occ` | 放置不破壞「每拍至多 k 個」：若放置前 occ ≤ k 且所選 cycle 的 occ < k，則放置後仍 ≤ k |
+| theorem | `ne_target_of_not_mem` | 不在目標集合中的名稱，對集合中的每個節點都不是其目標 |
+| theorem | `listSchedAux_stable` | 後續節點不改寫 x 的排程：x 不是 L 中任何節點的目標時，放置 L 不改變 x 的 cycle |
+| theorem | `listSchedAux_good` | 依賴正確性（歸納於節點串列）：拓撲唯一時，每個節點的 cycle 嚴格大於其兩個依賴 |
+| theorem | `listSched_valid` | 列表排程的依賴與拓撲正確性：拓撲唯一時，`validSchedule` 成立 |
+| theorem | `listSched_capacity` | 資源正確性：每拍的運算數至多為 k |
+| theorem | `findSlot_ge` | 搜尋只向後進行：回傳值不小於起點（與空位是否存在無關） |
+| theorem | `asapAux_le_listSchedAux` | 列表排程的 cycle 不早於 ASAP 排程（資源只會延後） |
+| theorem | `asap_le_listSched` | ASAP 排程是列表排程的下界（逐節點） |
+| theorem | `occ_le_length` | 占用數不超過已放置的運算數 |
+| theorem | `findSlot_first` | 起點已有空位時，搜尋回傳起點 |
+| theorem | `listSchedAux_eq_asapAux` | 資源不受限（k 大於已放置與待放置的總數）時，列表排程與 ASAP 排程的展開相同 |
+| theorem | `listSched_eq_asap` | 資源不受限時，列表排程即 ASAP 排程 |
+
 ## `LeanEDA.HLS.Loop`
 
 | 種類 | 宣告 | 說明 |

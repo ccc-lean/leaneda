@@ -421,3 +421,19 @@
 - 精化為單拍；多拍的「輸入穩定」假設（同一埠在兩拍之間的取值）未形式化。
 - LEC 本版未對 `add2_shared` 與 `add2_unshared` 之間的等價執行。
 
+## [v2.4.0] — 資源受限的列表排程與品質引理
+
+### 新增
+- `LeanEDA/HLS/ListSched.lean`：`listSched k df`（每拍至多 k 個運算；節點依拓撲序，每個節點放在依賴之後且有空位的最早 cycle）。
+- 正確性（無 `sorry`）：
+  - `listSched_valid`：拓撲唯一時，結果滿足依賴（`validSchedule`）。
+  - `listSched_capacity`：每拍運算數至多 k（鴿籠原理 `exists_free` 保證搜尋必找到空位）。
+- 品質：
+  - `asap_le_listSched`：ASAP 排程是列表排程的逐節點下界（資源只會延後）。
+  - `listSched_eq_asap`：節點數小於 k（資源不受限）時，列表排程即 ASAP 排程。
+- 範例：`exDfg` 在 k = 1 下通過依賴與資源檢查（`decide`）。
+
+### 範圍說明
+- roadmap2.x 規劃中的「ILP 排程」列為跳過（不引入外部求解器）；本版品質比較基準為 ASAP（下界與無約束等價）。
+- 未證明列表排程的長度上界（makespan ≤ 常數 × ASAP）；需要時另立項。
+

@@ -80,7 +80,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - [ ] 驗收：`dfgToRtl` 的 `addTree4` 範例增加共用變體 `add_tree4_shared`；cosim 與 LEC（與未共用版本互相等價）。
 - 風險：時序對齊的歸納最容易出錯；先以單一功能單元（加法器）為範圍，乘法與多單元留 v2.3.x。
 
-### v2.4.0 — 平行排程器與排程品質引理（§5 候選）
+### v2.4.0 — 平行排程器與排程品質引理 — **已完成**（`ListSched.lean`：依賴與資源正確性、ASAP 下界、無約束等價；ILP 跳過；見 CHANGELOG）
 
 - [ ] 列表排程（list scheduling，優先權 = 關鍵路徑長度）`listSched : Dataflow → Resources → Schedule`，`listSched_valid` 證明結果滿足 `validSchedule`。
 - [ ] 品質引理：`listSched` 的週期數不超過 `asap` 的週期數加上資源衝突上界（ASAP 比較基準）。
