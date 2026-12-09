@@ -96,6 +96,15 @@
 | theorem | `trunc_sem` | `truncE` 的數學語義：截斷 == mod 2^nw |
 | theorem | `zext_sem` | `zextE` 的數學語義：零擴充不改變數值 |
 
+## `LeanEDA.HLS.DSLOps`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `opsInc` | 以記號撰寫的 8 位元計數器（次態 = cnt + 1） |
+| def | `ctrInc` | 同一計數器以建構子撰寫 |
+| theorem | `opsInc_eq` | 記號版與建構子版逐欄相等（記號即縮寫） |
+| def | `opsAcc` | 以記號撰寫的 8 位元累加器（acc ← acc + x，x 為輸入埠） |
+
 ## `LeanEDA.HLS.Examples.Alu`
 
 | 種類 | 宣告 | 說明 |

@@ -103,7 +103,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - [ ] 浮點：只定義到 IEEE-754 的**規格**層（`Float` 的 pure function 與舍入模式列舉），不做 RTL 降階；降階列為跳過候選（工具鏈與驗證成本過高）。
 - 驗收：定點加乘的 RTL 降階與 `Fixed` 語義的精化（與 `bin .mul` 的既有引理互通）。
 
-### v2.7.0 — 新前端 DSL（§5 候選，最後做）
+### v2.7.0 — 新前端 DSL（範圍縮減）— **已完成**：Lean 運算子記號（`DSLOps.lean`，定義相等證明）；巨集／do-notation 前端延後（見 CHANGELOG）
 
 - [ ] macro／`do`-notation 風格的 DSL：編譯期展開為 combinator（`CombExpr` 與 `RtlModule` 建構子），不引入執行期解譯。
 - [ ] 展開正確性：DSL 展開結果與直接以 IR 構造的結果相等（以 `decide` 或 `rfl` 對範例）。
