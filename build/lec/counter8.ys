@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/counter8.sv
+read_verilog counter8_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_counter8 counter8_ref miter_counter8
+hierarchy -top miter_counter8
+sat -seq 40 -set-init-zero -prove-asserts

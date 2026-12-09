@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/fifo2.sv
+read_verilog fifo2_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_fifo2 fifo2_ref miter_fifo2
+hierarchy -top miter_fifo2
+sat -seq 40 -set-init-zero -prove-asserts

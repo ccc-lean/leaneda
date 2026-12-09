@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/adder_tree_sched.sv
+read_verilog adder_tree_sched_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_adder_tree_sched adder_tree_sched_ref miter_adder_tree_sched
+hierarchy -top miter_adder_tree_sched
+sat -seq 40 -set-init-zero -prove-asserts

@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/alu8.sv
+read_verilog alu8_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_alu8 alu8_ref miter_alu8
+hierarchy -top miter_alu8
+sat -seq 40 -set-init-zero -prove-asserts

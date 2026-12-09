@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/comb_stage8.sv
+read_verilog comb_stage8_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_comb_stage comb_stage_ref miter_comb_stage8
+hierarchy -top miter_comb_stage8
+sat -seq 40 -set-init-zero -prove-asserts

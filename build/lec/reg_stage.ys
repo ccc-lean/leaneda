@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/reg_stage.sv
+read_verilog reg_stage_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_reg_stage reg_stage_ref miter_reg_stage
+hierarchy -top miter_reg_stage
+sat -seq 40 -set-init-zero -prove-asserts

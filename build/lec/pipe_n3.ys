@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/pipe_n3.sv
+read_verilog pipe_n3_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_pipe_n3 pipe_n3_ref miter_pipe_n3
+hierarchy -top miter_pipe_n3
+sat -seq 40 -set-init-zero -prove-asserts

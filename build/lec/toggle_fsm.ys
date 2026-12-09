@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/toggle_fsm.sv
+read_verilog toggle_fsm_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_toggle_fsm toggle_fsm_ref miter_toggle_fsm
+hierarchy -top miter_toggle_fsm
+sat -seq 40 -set-init-zero -prove-asserts

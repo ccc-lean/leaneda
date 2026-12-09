@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/fsm_buf.sv
+read_verilog fsm_buf_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_fsm_buf fsm_buf_ref miter_fsm_buf
+hierarchy -top miter_fsm_buf
+sat -seq 40 -set-init-zero -prove-asserts

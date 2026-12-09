@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/feistel_round.sv
+read_verilog feistel_round_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_feistel_round feistel_round_ref miter_feistel_round
+hierarchy -top miter_feistel_round
+sat -seq 40 -set-init-zero -prove-asserts

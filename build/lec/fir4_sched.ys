@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/fir4_sched.sv
+read_verilog fir4_sched_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_fir4_sched fir4_sched_ref miter_fir4_sched
+hierarchy -top miter_fir4_sched
+sat -seq 40 -set-init-zero -prove-asserts

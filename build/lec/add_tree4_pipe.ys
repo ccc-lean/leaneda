@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/add_tree4_pipe.sv
+read_verilog add_tree4_pipe_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_add_tree4_pipe add_tree4_pipe_ref miter_add_tree4_pipe
+hierarchy -top miter_add_tree4_pipe
+sat -seq 40 -set-init-zero -prove-asserts

@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/shiftreg2.sv
+read_verilog shiftreg2_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_shiftreg2 shiftreg2_ref miter_shiftreg2
+hierarchy -top miter_shiftreg2
+sat -seq 40 -set-init-zero -prove-asserts

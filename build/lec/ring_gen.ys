@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/ring_gen.sv
+read_verilog ring_gen_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_ring_gen ring_gen_ref miter_ring_gen
+hierarchy -top miter_ring_gen
+sat -seq 40 -set-init-zero -prove-asserts

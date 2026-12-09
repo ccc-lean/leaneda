@@ -13,6 +13,7 @@ import LeanEDA.HLS.Examples.Registry
 import LeanEDA.HLS.Vectors
 import LeanEDA.HLS.Sva
 import LeanEDA.HLS.MemSim
+import LeanEDA.HLS.IRVerilog
 
 open LeanEDA.HLS
 open LeanEDA.HLS.Registry
@@ -73,6 +74,31 @@ def genMem (dir : System.FilePath) : IO UInt32 := do
   IO.println "wrote mem_sp / mem_dp: veryl sources, vectors and testbenches"
   return 0
 
+/-- 參考網表與 yosys 等價性腳本（roadmap §4.2 LEC）。 -/
+def genLec (dir : System.FilePath) (only : List String) : IO UInt32 := do
+  IO.FS.createDirAll dir
+  let mut n : Nat := 0
+  for (fname, mod) in examples do
+    if only.isEmpty || only.contains fname then
+      let target? := if mod.insts.isEmpty then some mod else flattenModule moduleLib mod
+      match target? with
+      | none => IO.eprintln s!"flatten failed: {fname}"
+      | some m =>
+        match refVerilog m with
+        | none => IO.eprintln s!"reference netlist failed: {fname}"
+        | some v =>
+          IO.FS.writeFile (dir / s!"{fname}_ref.v") v
+          let ys := s!"read_verilog -sv ../sim/veryl/{fname}.sv\n" ++
+            s!"read_verilog {fname}_ref.v\n" ++
+            "proc\n" ++
+            s!"miter -equiv -flatten -make_assert -make_outputs leaneda_examples_{m.name} {m.name}_ref miter_{fname}\n" ++
+            s!"hierarchy -top miter_{fname}\n" ++
+            "sat -seq 40 -set-init-zero -prove-asserts\n"
+          IO.FS.writeFile (dir / s!"{fname}.ys") ys
+          n := n + 1
+  IO.println s!"wrote {n} reference netlists and yosys scripts"
+  return 0
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["emit"] => Registry.emitAllTo ("build" / "veryl"); IO.println "emitted examples to build/veryl"; return 0
@@ -80,6 +106,7 @@ def main (args : List String) : IO UInt32 := do
   | ["report"] => Registry.reportAll; return 0
   | "sva" :: rest => genSva ("build" / "sim") rest
   | ["mem"] => genMem ("build" / "sim")
+  | "lec" :: rest => genLec ("build" / "lec") rest
   | "vectors" :: rest =>
     let cycles := 256
     genVectors ("build" / "sim") rest cycles

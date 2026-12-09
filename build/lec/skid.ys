@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/skid.sv
+read_verilog skid_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_skid skid_ref miter_skid
+hierarchy -top miter_skid
+sat -seq 40 -set-init-zero -prove-asserts

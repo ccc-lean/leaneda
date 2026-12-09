@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/mem_regs.sv
+read_verilog mem_regs_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_mem_regs mem_regs_ref miter_mem_regs
+hierarchy -top miter_mem_regs
+sat -seq 40 -set-init-zero -prove-asserts

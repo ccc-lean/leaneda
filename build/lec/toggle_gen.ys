@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/toggle_gen.sv
+read_verilog toggle_gen_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_toggle_gen toggle_gen_ref miter_toggle_gen
+hierarchy -top miter_toggle_gen
+sat -seq 40 -set-init-zero -prove-asserts

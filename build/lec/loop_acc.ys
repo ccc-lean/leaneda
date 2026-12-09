@@ -1,0 +1,6 @@
+read_verilog -sv ../sim/veryl/loop_acc.sv
+read_verilog loop_acc_ref.v
+proc
+miter -equiv -flatten -make_assert -make_outputs leaneda_examples_loop_acc loop_acc_ref miter_loop_acc
+hierarchy -top miter_loop_acc
+sat -seq 40 -set-init-zero -prove-asserts
