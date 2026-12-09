@@ -721,6 +721,35 @@
 | def | `svaChecker` | 斷言檢查模組（SystemVerilog） |
 | theorem | `regStage_hold` | 保持性（對應 SVA `out_valid && !out_ready \|=> out_valid` 與 `$stable(out_d)`）： 若 r_v = 1、out_ready = 0，則 RTL 單步存在，且下一拍 r_v = 1、r_d = 原資料； 輸出 out_valid = 1、out_d = 原資料 |
 
+## `LeanEDA.HLS.TensorIR`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| abbrev | `Shape` | 張量形狀（各維長度，row-major） |
+| def | `Shape.numel` | 形狀的元素總數 |
+| inductive | `TOp` | 逐元素二元運算 |
+| def | `TOp.apply` | 逐元素運算的語義（模 2^w） |
+| def | `TOp.toBinOp` | 對應的 RTL 二元運算 |
+| def | `reluBV` | 有號 ReLU：最高位為 1（負數）時為 0，否則為原值 |
+| inductive | `TNode` | 張量圖節點；運算元以較早節點的索引引用 |
+| structure | `TGraph` | 張量圖：節點串列與輸出節點索引 |
+| def | `TNode.refs` | 節點直接引用的節點索引 |
+| def | `TNode.shapeOf` | 單一節點的輸出形狀（`shapes` 為較早節點的形狀） |
+| def | `inferShapesAux` | 依序推導所有節點的形狀，並檢查引用只指向較早節點 |
+| def | `TGraph.inferShapes` | 整張圖的形狀推導 |
+| def | `TGraph.validate` | 靜態檢查：引用、形狀、常數長度、輸出索引皆合法；成功時回傳各節點形狀 |
+| def | `dotBV` | 點積：`Σ_{l<k} a(l) · b(l)`，自 0 起左折疊 |
+| def | `matmulData` | 矩陣乘的 row-major 資料：A 為 m×k、B 為 k×n |
+| def | `TNode.evalWith` | 單一節點的值；`shapes` 為形狀表，`vals` 為較早節點的值，`env i` 為第 i 個 input 節點的資料 |
+| def | `evalNodesAux` | 依序求出所有節點的值（`acc` 為已求出的值） |
+| def | `TGraph.evalNodes` | 所有節點的值（未驗證；形狀表由呼叫者提供） |
+| def | `TGraph.eval` | 參考求值：先驗證，再回傳輸出節點的 row-major 資料 |
+| def | `tLinRelu` | `relu(x · W + b)`：x 為 1×2 輸入，W 為 2×2、b 為 1×2 常數（8 bit） |
+| def | `tMatmul2` | 2×2 矩陣乘（兩個輸入） |
+| def | `tBadShape` | 形狀錯誤的圖（2×3 · 2×2） |
+| def | `tBadRef` | 引用較晚節點的圖 |
+| def | `tEnvLin` | 範例輸入：x = [5, 6]；矩陣輸入 [[1,2],[3,4]] 與 [[5,6],[7,8]] |
+
 ## `LeanEDA.HLS.Vectors`
 
 | 種類 | 宣告 | 說明 |

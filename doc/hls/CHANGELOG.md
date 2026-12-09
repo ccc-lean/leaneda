@@ -478,3 +478,16 @@
 - 未做 do-notation 或巨集式的前端（`when`、迴圈展開等）。記號層的語法糖已足以避免手寫建構子；巨集前端列為 v2.7.x。
 - 文字語法（非 Lean 內的 DSL）未做。
 
+
+## [v3.0.0] — 本地張量 IR
+
+### 新增
+- `LeanEDA/HLS/TensorIR.lean`：張量程式 IR，元素型別為 `BitVec w`（模 2^w），資料為 row-major `List`。
+  - `TNode`：`input`、`const`、`bin`（`add`/`sub`/`mul`）、`matmul`、`relu`（有號，`reluBV`）、`sum`（全體加總）。
+  - `TGraph.inferShapes` / `TGraph.validate`：引用只指向較早節點、形狀一致、常數長度、matmul 內維 > 0、輸出索引。
+  - `TGraph.eval`：參考語義（後續降階與 RTL 的精化對象）；`dotBV`、`matmulData`。
+  - 範例：`tLinRelu`（`relu(x·W + b)`）、`tMatmul2`；負面範例 `tBadShape`、`tBadRef`（以 `rfl` / `decide` 驗證）。
+
+### 與 roadmap3.x 規劃的差異
+- 檔案位置改為 `LeanEDA/HLS/TensorIR.lean`（原規劃 `LeanEDA/Tensor/`），以沿用 `docgen.py` 的掃描範圍。
+- `sumAxis` 縮為 `sum`（全體加總，輸出形狀 `[1]`）；依軸縮減可由 matmul 乘全 1 向量表達，延後。
