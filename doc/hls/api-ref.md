@@ -231,6 +231,17 @@
 | theorem | `fifo2_abs_step` | 單步一致性（前提：不變式 r1v → r0v，即第二槽非空時第一槽必非空） |
 | theorem | `fifo2_inv_step` | 不變式保持：r1v → r0v 在單步後仍成立 |
 
+## `LeanEDA.HLS.FixedPoint`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `fixAddE` | 同格式定點加法（捲繞） |
+| def | `fixMulE` | 定點乘法：精確乘積截去 f 個小數位後截斷為 wo 位 |
+| theorem | `fixAdd_eval` | 加法的求值：兩運算元寬度皆為 w 時，結果為 (a + b) mod 2^w |
+| theorem | `fixMul_eval` | 乘法的求值（Nat 語義）：結果 = ((x.toNat · y.toNat) / 2^f) mod 2^wo |
+| def | `fixMulRtl` | Q4.4 定點乘法（組合）：out = (a · b) >> 4，截斷為 8 位元 |
+| def | `fixAddRtl` | Q4.4 定點加法（組合，捲繞） |
+
 ## `LeanEDA.HLS.Fsm`
 
 | 種類 | 宣告 | 說明 |
@@ -598,6 +609,7 @@
 
 | 種類 | 宣告 | 說明 |
 |---|---|---|
+| def | `castVeryl` | 位寬轉換的 Veryl 形式：Veryl 0.23 的無號型別僅有 u8／u16／u32／u64，故 8、16、32、64 位元 以 `as uN`（對無號運算式為零擴充或截斷）輸出；其他寬度保留 `as logic<N>`，由 `veryl check` 拒絕 |
 | def | `exprToVeryl` | 運算式列印 |
 | def | `fmtPortType` | 埠型別：`clk`/`rst` 用 Veryl 內建 `clock` / `reset` 型別，其餘用 `logic<W>` |
 | def | `isOutputPort` | 輸出埠名稱集合（不宣告 `var`、由專屬驅動區處理） |

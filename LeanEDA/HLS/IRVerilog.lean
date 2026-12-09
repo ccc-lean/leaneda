@@ -49,7 +49,7 @@ partial def vExpr (env : WidthEnv) (n : Nat) : CombExpr → Option (String × Na
     let wx ← inferWidth env x
     let name := s!"w__{n1}"
     let rhs := if nw - wx == 0 then sx
-      else "{" ++ toString (nw - wx) ++ "{1'b0}, " ++ sx ++ "}"
+      else "{{" ++ toString (nw - wx) ++ "{1'b0}}, " ++ sx ++ "}"
     pure (name, n1 + 1, lx ++ [vDecl nw name, s!"  assign {name} = {rhs};"])
   | e@(.trunc x nw) => do
     let (sx, n1, lx) ← vExpr env n x

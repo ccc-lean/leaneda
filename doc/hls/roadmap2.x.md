@@ -97,7 +97,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - 驗收：Veryl 輸出的多時鐘模組通過 `veryl check`；iverilog 的多時鐘 testbench 通過。
 - 跳過候選：完整的 async FIFO 形式證明列為 v2.5.x；v2.5.0 只保證 WF 與同步器的 2-FF 語義。
 
-### v2.6.0 — 浮點與定點數運算語義（§5 候選）
+### v2.6.0 — 浮點與定點數運算語義（範圍縮減）— **已完成**：無號定點加法與乘法（`FixedPoint.lean`）；有號、飽和、浮點延後（見 CHANGELOG）
 
 - [ ] `CombExpr` 增加定點節點 `Fixed (iw fw)`，語義以 `BitVec` 上的定義（pure function）給出，溢位行為明確（飽和或捲繞二選一，預設捲繞）。
 - [ ] 浮點：只定義到 IEEE-754 的**規格**層（`Float` 的 pure function 與舍入模式列舉），不做 RTL 降階；降階列為跳過候選（工具鏈與驗證成本過高）。

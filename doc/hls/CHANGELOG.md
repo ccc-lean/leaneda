@@ -450,3 +450,19 @@
 - **未做**：多時鐘域的交錯（interleaving）語義與跨域的 `stepClock` 組合；非同步 FIFO 的形式證明。
 - 規則是**充分條件**的靜態檢查：通過即保證組合路徑同域與暫存器跨域為同步器形式；不涵蓋亞穩態機率等物理性質。
 
+## [v2.6.0] — 無號定點數（範圍縮減）
+
+### 新增
+- `LeanEDA/HLS/FixedPoint.lean`：`fixAddE`（同格式加法，捲繞）、`fixMulE`（乘法：精確乘積截去 f 個小數位後截斷為 wo 位，即向下取整）。
+  定理（無 `sorry`）：`fixAdd_eval`、`fixMul_eval`（與 Nat 語義 `((x·y)/2^f) mod 2^wo` 逐位元相等）。
+- 範例：`fix_mul`（Q4.4 乘法）、`fix_add`（Q4.4 加法）；`checkModule` / `emitVeryl` 通過；cosim 34/34；LEC `fix_mul` 通過（yosys）。
+
+### 修正（本版發現的既有錯誤）
+- `Printer`：位寬轉換原本輸出 `as logic<N>`，Veryl 0.23 不接受。現以 `castVeryl` 輸出 `as uN`（N ∈ {8,16,32,64}），其他寬度仍輸出舊形式並由 `veryl check` 拒絕。
+- `IRVerilog`：零擴充的 Verilog 複製拼接少了一層大括號（`{8{1'b0}, x}` 應為 `{{8{1'b0}}, x}`），造成參考網表無法被 yosys 讀入。
+
+### 範圍縮減（相對 roadmap2.x 規劃）
+- 有號、飽和、四捨五入：未做（列為 v2.6.x）。
+- 浮點（IEEE-754 規格層與 RTL）：未做（roadmap2.x 已列為跳過候選）。
+- 定點寬度限制：Veryl 的無號型別僅 8/16/32/64 位元，其他寬度的轉換無法輸出（會被 `veryl check` 拒絕）。
+

@@ -22,13 +22,21 @@ def binOpToVeryl : BinOp → String
   | .shl => "<<"
   | .lshr => ">>"
 
+/--
+位寬轉換的 Veryl 形式：Veryl 0.23 的無號型別僅有 u8／u16／u32／u64，故 8、16、32、64 位元
+以 `as uN`（對無號運算式為零擴充或截斷）輸出；其他寬度保留 `as logic<N>`，由 `veryl check` 拒絕。
+-/
+def castVeryl (e : String) (nw : Nat) : String :=
+  if nw == 8 || nw == 16 || nw == 32 || nw == 64 then s!"(({e}) as u{nw})"
+  else s!"(({e}) as logic<{nw}>)"
+
 /-- 運算式列印。WF 的 `muxPositionOk` 保證此處不會遇到 mux。 -/
 partial def exprToVeryl : CombExpr → String
   | .const w v => s!"{w}'d{v.toNat}"
   | .sig id    => id
   | .bin op l r => s!"({exprToVeryl l} {binOpToVeryl op} {exprToVeryl r})"
-  | .zext e nw  => s!"(({exprToVeryl e}) as logic<{nw}>)"
-  | .trunc e nw => s!"(({exprToVeryl e}) as logic<{nw}>)"
+  | .zext e nw  => castVeryl (exprToVeryl e) nw
+  | .trunc e nw => castVeryl (exprToVeryl e) nw
   | .mux _ _ _  => "<nested-mux>"  -- unreachable：WF.nestedMux 拒絕
 
 def fmtLogic (w : Nat) : String :=
