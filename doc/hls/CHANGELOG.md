@@ -514,3 +514,22 @@
   語義部分（`lower_sem`）為一般性證明。大圖的 `decide` 成本為 O(n²)，因此大型設計改走 v3.3 的時間多工路徑。
 - `const` 節點在 v3.1 仍以輸入埠表示（值由初始狀態綁定）；常數 ROM 留給 v3.3。
 - `relu` / `sum` 尚不可降階（`TNode.lowerable`），於 v3.2 加入。
+
+## [v3.2.0] — ReLU、加總與常數綁定
+
+### 新增
+- `TensorLower.lean`：
+  - `relu` 降階：以遮罩恆等式 `x &&& ((x >>> (w-1)) - 1)` 展開為三個 DFG 節點；`relu_mask`（對**所有**位寬成立）、`lshr_msb`。
+  - `sum` 降階：加法鏈，首項以 `x &&& x` 複製；`foldl_take_succ`。
+  - `lower_sem` 涵蓋全部六種節點；`TNode.lowerable` 與其前提移除（**BREAKING**：`tensorRTL_refine` 的參數改變）。
+  - 常數綁定：`dfgToRtlC`、`constTies`、`dfgTraceC`；`const` 節點的元素與 relu 常數（`k_sh = w-1`、`k_one = 1`）
+    改由模組內部的組合常數指定，不再是輸入埠。`stepC_eq`、`traceC_eq`：常數就位時與 `dfgToRtlM` 的軌跡相同。
+  - `tensorRTL_refine` 改為對 `dfgTraceC`（即 `tensorRtl` 實際輸出的模組）陳述。
+  - 範例：`tlinrelu`（`relu(x·W + b)`）、`tdot4`（`sum(x ⊙ y)`）；`tlinrelu_refine`、`tmm2_refine`。
+- `dfgRTLM_refine` 的結論另外輸出「輸入在軌跡中保持不變」。
+- Registry：`tlinrelu`、`tdot4`；cosim 39/39、SVA、LEC（`tmm2`、`tlin2`、`tlinrelu`、`tdot4` 皆 PASS）。
+
+### 與 roadmap3.x 規劃的差異
+- 未新增 `BinOp.slt` / `ashr` 或 `mux` 節點：ReLU 以既有運算的恆等式表達，免去全 IR 的破壞性變更。
+- 有號定點（`sfixMulE`、飽和截斷）仍延後。二補數下 `add`/`sub`/`mul` 的低 w 位元與有號運算一致，
+  因此整數量化的推論（v3.4）不需要它；只有層間的定點重新縮放（算術右移）需要，列為 v3.x.x。

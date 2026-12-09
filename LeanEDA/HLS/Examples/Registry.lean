@@ -75,6 +75,8 @@ def examples : List (String × RtlModule) := [
   ("ops_acc", opsAcc),
   ("tmm2", tensorRtl "tmm2" tMatmul2),
   ("tlin2", tensorRtl "tlin2" tLin2),
+  ("tlinrelu", tensorRtl "tlinrelu" tLinRelu),
+  ("tdot4", tensorRtl "tdot4" tDot4),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

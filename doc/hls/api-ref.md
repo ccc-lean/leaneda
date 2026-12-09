@@ -758,28 +758,39 @@
 | def | `TNode.dflt` | 預設節點（`getD` 用） |
 | def | `mmAcc` | matmul 第 idx 個輸出元素在加法鏈第 l 步的訊號（l = 0 時為第一個乘積） |
 | def | `elName` | 節點 a 的第 i 個元素所在的訊號 |
+| def | `kSh` | relu 用的移位量常數訊號（值為 w - 1） |
+| def | `kOne` | relu 用的常數 1 訊號 |
+| def | `TGraph.hasRelu` | 圖中是否含 relu 節點（決定是否需要 `kSh` / `kOne`） |
 | def | `TNode.isLeaf` | 是否為葉節點（`input` / `const`，其元素由外部輸入埠提供） |
 | def | `leafVal` | 葉節點的資料：`input` 取自 env，`const` 取自常數 |
 | def | `mmChain` | matmul 輸出元素 idx 的乘加鏈節點（A 為 m×k、B 為 k×n） |
 | def | `lowerNode` | 單一張量節點降階出的 DFG 節點 |
 | def | `leafPorts` | 葉節點 a 的輸入埠 |
+| def | `reluPorts` | relu 常數的埠（僅在圖含 relu 時出現） |
 | def | `outAliases` | 輸出別名：(輸出埠名稱, 來源訊號) |
 | def | `lowerDf` | 張量圖 → DFG（`output` 欄位只是佔位；多輸出見 `outAliases` 與 `dfgToRtlM`） |
 | def | `dfgToRtlM` | DFG → RTL（多輸出）：節點暫存器 + 每個輸出埠一條組合別名 |
+| def | `dfgToRtlC` | DFG → RTL（多輸出、常數綁定）：`consts` 中的訊號不再是輸入埠，改由組合邏輯指定為常數； 其餘同 `dfgToRtlM` |
+| def | `constTies` | 要綁定的常數：`const` 節點的每個元素，以及（含 relu 時）`kSh = w - 1`、`kOne = 1` |
 | def | `tensorRtl` | 由已驗證的圖直接產生 RTL（驗證失敗時為空模組） |
 | def | `EnvOk` | 輸入資料長度與宣告形狀一致 |
-| def | `TNode.lowerable` | v3.1 可降階的節點（`relu` / `sum` 於 v3.2 加入） |
+| theorem | `relu_mask` | relu 的遮罩恆等式：`x &&& ((x >>> (w-1)) - 1) = reluBV x`（對所有位寬成立） |
 | theorem | `lower_sem` | 降階的語義正確性：最終狀態為降階 DFG 的不動點、葉節點值正確 ⇒ 每個元素訊號等於參考語義 |
 | theorem | `combM` | 輸出別名的組合階段：每個輸出埠寫入來源訊號的值，其餘訊號不變 |
 | theorem | `stepM_ok` | 多輸出版的單步保持性（對應 `step_ok`） |
 | def | `dfgTraceM` | 多輸出 RTL 的逐週期軌跡 |
 | theorem | `dfgRTLM_refine` | 多輸出流水化 RTL 精化定理（對應 `dfgRTL_refine`）：節點暫存器在 cycle(n) 之後等於順序語義 F 的值； 每個輸出埠在其來源的 cycle 之後一拍等於 F 的來源值 |
 | def | `lowerChecks` | 降階結果的結構前提（皆可判定；對具體的圖以 `decide` 檢查） |
-| theorem | `tensorRTL_refine` | 張量圖 → RTL 的端到端精化定理（roadmap3.x v3.1.0） |
+| theorem | `stepC_eq` | 常數已在狀態中就位時，常數綁定版與多輸出版的單步相同 |
+| def | `dfgTraceC` | 常數綁定版的逐週期軌跡 |
+| theorem | `traceC_eq` | 若多輸出版的軌跡保持輸入不變，且常數都是輸入並在 I 中取正確值，則兩條軌跡相同 |
+| theorem | `tensorRTL_refine` | 張量圖 → RTL 的端到端精化定理（roadmap3.x v3.1.0 / v3.2.0） |
 | def | `tMatmul2Shapes` | 2×2 矩陣乘的形狀表 |
 | def | `tLin2` | 1×2 · 2×2 再逐元素加 1×2（線性層，無 ReLU） |
 | theorem | `tmm2_refine` | 2×2 矩陣乘的 RTL 精化（`tensorRTL_refine` 的實例）：每個輸出埠在排程後等於參考語義 |
-| theorem | `tlin2_refine` | 線性層 `x·W + b` 的 RTL 精化（W、b 為常數，由 I 綁定） |
+| def | `tLinReluShapes` | `relu(x·W + b)` 的形狀表 |
+| def | `tDot4` | 加總範例：`sum(x ⊙ y)`（兩個長度 4 向量的點積） |
+| theorem | `tlinrelu_refine` | `relu(x·W + b)` 的 RTL 精化：W、b 與 relu 常數在模組內部綁定；I 只需綁定輸入 x 與這些常數 |
 
 ## `LeanEDA.HLS.Vectors`
 

@@ -4,11 +4,14 @@ LeanEDA / HLS — 張量圖降階為純量資料流（roadmap3.x v3.1.0）
 `lowerDf g shapes w`：把已驗證的 `TGraph w` 完全展開為 `Dataflow`：
 - `input` / `const` 節點的每個元素成為一個輸入埠（`const` 的值由呼叫者綁定，見 `leafVal`）；
 - `bin` 節點逐元素成為一個 DFG 節點；
-- `matmul` 節點每個輸出元素成為「乘積鏈 + 加法鏈」。
+- `matmul` 節點每個輸出元素成為「乘積鏈 + 加法鏈」；
+- `relu` 逐元素以遮罩恆等式 `x &&& ((x >>> (w-1)) - 1)` 展開為三個節點（`relu_mask`）；
+- `sum` 成為加法鏈（首項以 `x &&& x` 複製）。
 
 元素訊號名稱為 `tName [a, i]`（節點 a 的第 i 個元素），matmul 的中間值為 `tName [a, idx, l, 0|1]`。
 
 `dfgToRtlM`：多輸出版的 DFG → RTL（每個輸出埠為一個節點暫存器的組合別名）。
+`dfgToRtlC`：再把常數（`const` 節點的元素、relu 用的移位常數）綁定為模組內部的組合常數（v3.2.0）。
 -/
 
 import LeanEDA.HLS.TensorIR
@@ -34,7 +37,20 @@ def elName {w : Nat} (g : TGraph w) (shapes : List Shape) (a i : Nat) : SigId :=
     match shapes.getD x [] with
     | [_, k] => mmAcc a i (k - 1)
     | _ => tName [a, i]
+  | .sum x => tName [a, 0, (shapes.getD x []).numel - 1, 1]
   | _ => tName [a, i]
+
+/-- relu 用的移位量常數訊號（值為 w - 1）。 -/
+def kSh : SigId := "k_sh"
+
+/-- relu 用的常數 1 訊號。 -/
+def kOne : SigId := "k_one"
+
+/-- 圖中是否含 relu 節點（決定是否需要 `kSh` / `kOne`）。 -/
+def TGraph.hasRelu {w : Nat} (g : TGraph w) : Bool :=
+  g.nodes.any fun n => match n with
+    | .relu _ => true
+    | _ => false
 
 /-- 是否為葉節點（`input` / `const`，其元素由外部輸入埠提供）。 -/
 def TNode.isLeaf {w : Nat} : TNode w → Bool
@@ -67,12 +83,26 @@ def lowerNode {w : Nat} (g : TGraph w) (shapes : List Shape) (a : Nat) : List Df
     match shapes.getD x [], shapes.getD y [] with
     | [m, k], [_, n] => (List.range (m * n)).flatMap (mmChain g shapes a x y k n)
     | _, _ => []
+  | .relu x =>
+    (List.range (shapes.getD a []).numel).flatMap fun i =>
+      [ { target := tName [a, i, 0, 1], op := .lshr, lhs := elName g shapes x i, rhs := kSh },
+        { target := tName [a, i, 1, 1], op := .sub, lhs := tName [a, i, 0, 1], rhs := kOne },
+        { target := tName [a, i], op := .and, lhs := elName g shapes x i, rhs := tName [a, i, 1, 1] } ]
+  | .sum x =>
+    (List.range (shapes.getD x []).numel).map fun l =>
+      if l = 0 then { target := tName [a, 0, 0, 1], op := .and, lhs := elName g shapes x 0, rhs := elName g shapes x 0 }
+      else { target := tName [a, 0, l, 1], op := .add, lhs := tName [a, 0, l - 1, 1], rhs := elName g shapes x l }
   | _ => []
 
 /-- 葉節點 a 的輸入埠。 -/
 def leafPorts {w : Nat} (g : TGraph w) (shapes : List Shape) (a : Nat) : List PortDecl :=
   if (g.nodes.getD a .dflt).isLeaf then
     (List.range (shapes.getD a []).numel).map fun i => { name := tName [a, i], width := w, dir := .input }
+  else []
+
+/-- relu 常數的埠（僅在圖含 relu 時出現）。 -/
+def reluPorts {w : Nat} (g : TGraph w) : List PortDecl :=
+  if g.hasRelu then [{ name := kSh, width := w, dir := .input }, { name := kOne, width := w, dir := .input }]
   else []
 
 /-- 輸出別名：(輸出埠名稱, 來源訊號)。 -/
@@ -82,7 +112,7 @@ def outAliases {w : Nat} (g : TGraph w) (shapes : List Shape) : List (SigId × S
 /-- 張量圖 → DFG（`output` 欄位只是佔位；多輸出見 `outAliases` 與 `dfgToRtlM`）。 -/
 def lowerDf {w : Nat} (name : String) (g : TGraph w) (shapes : List Shape) : Dataflow where
   name := name
-  inputs := (List.range g.nodes.length).flatMap (leafPorts g shapes)
+  inputs := (List.range g.nodes.length).flatMap (leafPorts g shapes) ++ reluPorts g
   output := { name := "y_0", width := w, dir := .output }
   nodes := (List.range g.nodes.length).flatMap (lowerNode g shapes)
 
@@ -95,10 +125,30 @@ def dfgToRtlM (df : Dataflow) (outs : List (SigId × SigId)) (W : Nat) : RtlModu
   combLogic := outs.map (fun o => { target := o.1, expr := .sig o.2 })
   regs := df.nodes.map (regOf W)
 
+/--
+DFG → RTL（多輸出、常數綁定）：`consts` 中的訊號不再是輸入埠，改由組合邏輯指定為常數；
+其餘同 `dfgToRtlM`。
+-/
+def dfgToRtlC (df : Dataflow) (consts : List (SigId × BitVec W)) (outs : List (SigId × SigId)) : RtlModule where
+  name := df.name
+  ports := df.inputs.filter (fun p => !(consts.map Prod.fst).contains p.name) ++
+    outs.map (fun o => { name := o.1, width := W, dir := .output })
+  combLogic := consts.map (fun c => { target := c.1, expr := .const W c.2 }) ++
+    outs.map (fun o => { target := o.1, expr := .sig o.2 })
+  regs := df.nodes.map (regOf W)
+
+/-- 要綁定的常數：`const` 節點的每個元素，以及（含 relu 時）`kSh = w - 1`、`kOne = 1`。 -/
+def constTies {w : Nat} (g : TGraph w) (shapes : List Shape) : List (SigId × BitVec w) :=
+  (List.range g.nodes.length).flatMap (fun a =>
+    match g.nodes.getD a .dflt with
+    | .const _ d => (List.range (shapes.getD a []).numel).map fun i => (tName [a, i], d.getD i 0#w)
+    | _ => []) ++
+  (if g.hasRelu then [(kSh, BitVec.ofNat w (w - 1)), (kOne, 1#w)] else [])
+
 /-- 由已驗證的圖直接產生 RTL（驗證失敗時為空模組）。 -/
 def tensorRtl {w : Nat} (name : String) (g : TGraph w) : RtlModule :=
   match g.validate with
-  | .ok shapes => dfgToRtlM (lowerDf name g shapes) (outAliases g shapes) w
+  | .ok shapes => dfgToRtlC (lowerDf name g shapes) (constTies g shapes) (outAliases g shapes)
   | .error _ => { name := name }
 
 /-! ## 語義規格與證明 -/
@@ -294,12 +344,6 @@ theorem evalNodes_length {w : Nat} (g : TGraph w) (S : List Shape) (env : Nat �
       simp [TNode.evalWith, Shape.numel]
 
 
-/-- v3.1 可降階的節點（`relu` / `sum` 於 v3.2 加入）。 -/
-def TNode.lowerable {w : Nat} : TNode w → Bool
-  | .relu _ => false
-  | .sum _ => false
-  | _ => true
-
 theorem zipWith_getD {α : Type} (f : α → α → α) (l1 l2 : List α) (i : Nat) (d : α)
     (h1 : i < l1.length) (h2 : i < l2.length) :
     (List.zipWith f l1 l2).getD i d = f (l1.getD i d) (l2.getD i d) := by
@@ -341,14 +385,60 @@ theorem foldl_range_succ {w : Nat} (f : Nat → BitVec w) (l : Nat) :
       (List.range l).foldl (fun acc j => acc + f j) 0#w + f l := by
   simp [List.range_succ, List.foldl_append]
 
+theorem lshr_msb {w : Nat} (hw : 0 < w) (x : BitVec w) :
+    x >>> (w - 1) = if x.msb then 1#w else 0#w := by
+  apply BitVec.eq_of_toNat_eq
+  rw [BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow, BitVec.msb_eq_decide]
+  have hx := x.isLt
+  have hp : 2 ^ w = 2 * 2 ^ (w - 1) := by
+    rw [← Nat.pow_succ']; congr 1; omega
+  have h1 : 1 < 2 ^ w := Nat.one_lt_two_pow (by omega)
+  by_cases h : 2 ^ (w - 1) ≤ x.toNat
+  · simp only [h, decide_true, ite_true, BitVec.toNat_ofNat]
+    rw [Nat.mod_eq_of_lt h1]
+    have hpos : 0 < 2 ^ (w - 1) := Nat.two_pow_pos _
+    apply Nat.le_antisymm
+    · exact (Nat.div_lt_iff_lt_mul hpos).2 (by omega) |> Nat.lt_succ_iff.1
+    · exact (Nat.le_div_iff_mul_le hpos).2 (by omega)
+  · simp only [h, decide_false, Bool.false_eq_true, ite_false, BitVec.toNat_ofNat, Nat.zero_mod]
+    exact Nat.div_eq_of_lt (by omega)
+
+/-- relu 的遮罩恆等式：`x &&& ((x >>> (w-1)) - 1) = reluBV x`（對所有位寬成立）。 -/
+theorem relu_mask {w : Nat} (x : BitVec w) :
+    x &&& (x >>> (BitVec.ofNat w (w - 1)).toNat - 1#w) = reluBV x := by
+  rcases Nat.eq_zero_or_pos w with hw | hw
+  · subst hw; exact Subsingleton.elim _ _
+  · have ht : (BitVec.ofNat w (w - 1)).toNat = w - 1 := by
+      rw [BitVec.toNat_ofNat]
+      exact Nat.mod_eq_of_lt (Nat.lt_of_lt_of_le (Nat.sub_lt hw Nat.one_pos) (Nat.le_of_lt (Nat.lt_two_pow_self)))
+    rw [ht, lshr_msb hw, reluBV]
+    cases x.msb <;> simp [BitVec.neg_one_eq_allOnes]
+
+theorem eval_bin (F : State) (op : BinOp) (l r t : SigId) (w : Nat) (u v : BitVec w)
+    (hl : F l = some ⟨w, u⟩) (hr : F r = some ⟨w, v⟩) :
+    evalExpr F (nodeExpr { target := t, op := op, lhs := l, rhs := r }) =
+      evalExpr (fun k => if k = r then some ⟨w, v⟩ else some ⟨w, u⟩) (.bin op (.const w u) (.sig r)) := by
+  simp [nodeExpr, evalExpr, hl, hr]
+
+theorem hasRelu_of {w : Nat} (g : TGraph w) (a x : Nat) (ha : a < g.nodes.length)
+    (hn : g.nodes.getD a .dflt = .relu x) : g.hasRelu = true := by
+  simp only [TGraph.hasRelu, List.any_eq_true]
+  refine ⟨g.nodes[a], List.getElem_mem ha, ?_⟩
+  rw [← getD_node g a ha, hn]
+
+theorem foldl_take_succ {w : Nat} (L : List (BitVec w)) (l : Nat) (hl : l < L.length) :
+    (L.take (l + 1)).foldl (· + ·) 0#w = (L.take l).foldl (· + ·) 0#w + L.getD l 0#w := by
+  rw [List.take_succ, List.foldl_append, List.getElem?_eq_getElem hl]
+  simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hl]
+
 /-- 降階的語義正確性：最終狀態為降階 DFG 的不動點、葉節點值正確 ⇒ 每個元素訊號等於參考語義。 -/
 theorem lower_sem {w : Nat} (nm : String) (g : TGraph w) (S : List Shape) (env : Nat → List (BitVec w))
     (hv : g.validate = .ok S) (henv : EnvOk g env)
-    (hsup : ∀ a < g.nodes.length, (g.nodes.getD a .dflt).lowerable = true)
     (F : State)
     (hfix : ∀ n ∈ (lowerDf nm g S).nodes, F n.target = evalExpr F (nodeExpr n))
     (hleaf : ∀ a < g.nodes.length, (g.nodes.getD a .dflt).isLeaf = true →
-      ∀ i < (S.getD a []).numel, F (tName [a, i]) = some ⟨w, ((g.evalNodes S env).getD a []).getD i 0#w⟩) :
+      ∀ i < (S.getD a []).numel, F (tName [a, i]) = some ⟨w, ((g.evalNodes S env).getD a []).getD i 0#w⟩)
+    (hK : g.hasRelu = true → F kSh = some ⟨w, BitVec.ofNat w (w - 1)⟩ ∧ F kOne = some ⟨w, 1#w⟩) :
     ∀ a < g.nodes.length, ∀ i < (S.getD a []).numel,
       F (elName g S a i) = some ⟨w, ((g.evalNodes S env).getD a []).getD i 0#w⟩ := by
   obtain ⟨hSl, _, hS⟩ := validate_spec g S hv
@@ -359,7 +449,6 @@ theorem lower_sem {w : Nat} (nm : String) (g : TGraph w) (S : List Shape) (env :
   | ind a ih =>
     intro ha i hi
     obtain ⟨hrefs, hsh⟩ := hS a ha
-    have hsupa := hsup a ha
     cases hn : g.nodes.getD a .dflt with
     | input s0 =>
       have := hleaf a ha (by rw [hn]; rfl) i hi
@@ -367,8 +456,86 @@ theorem lower_sem {w : Nat} (nm : String) (g : TGraph w) (S : List Shape) (env :
     | const s0 d =>
       have := hleaf a ha (by rw [hn]; rfl) i hi
       unfold elName; rw [hn]; exact this
-    | relu x => rw [hn] at hsupa; simp [TNode.lowerable] at hsupa
-    | sum x => rw [hn] at hsupa; simp [TNode.lowerable] at hsupa
+    | relu x =>
+      rw [hn] at hsh hrefs
+      simp [TNode.refs] at hrefs
+      have hs := shapeOf_relu hsh
+      rw [take_getD _ _ _ _ hrefs] at hs
+      have hix : i < (S.getD x []).numel := by rw [← hs]; exact hi
+      have ihx := ih x hrefs (by omega) i hix
+      obtain ⟨hk1, hk2⟩ := hK (hasRelu_of g a x ha hn)
+      have hmem : ∀ d ∈ ([⟨tName [a, i, 0, 1], .lshr, elName g S x i, kSh⟩,
+          ⟨tName [a, i, 1, 1], .sub, tName [a, i, 0, 1], kOne⟩,
+          ⟨tName [a, i], .and, elName g S x i, tName [a, i, 1, 1]⟩] : List DfgNode),
+          d ∈ (lowerDf nm g S).nodes := by
+        intro d hd
+        apply mem_lowerDf nm g S a ha
+        simp only [lowerNode, hn, List.mem_flatMap, List.mem_range]
+        exact ⟨i, hi, hd⟩
+      let u := ((g.evalNodes S env).getD x []).getD i 0#w
+      have e1 : F (tName [a, i, 0, 1]) = some ⟨w, u >>> (BitVec.ofNat w (w - 1)).toNat⟩ := by
+        rw [hfix ⟨tName [a, i, 0, 1], .lshr, elName g S x i, kSh⟩ (hmem _ (by simp))]
+        simp [nodeExpr, evalExpr, ihx, hk1, u]
+      have e2 : F (tName [a, i, 1, 1]) = some ⟨w, u >>> (BitVec.ofNat w (w - 1)).toNat - 1#w⟩ := by
+        rw [hfix ⟨tName [a, i, 1, 1], .sub, tName [a, i, 0, 1], kOne⟩ (hmem _ (by simp))]
+        simp [nodeExpr, evalExpr, e1, hk2]
+      have e3 : F (tName [a, i]) = some ⟨w, u &&& (u >>> (BitVec.ofNat w (w - 1)).toNat - 1#w)⟩ := by
+        rw [hfix ⟨tName [a, i], .and, elName g S x i, tName [a, i, 1, 1]⟩ (hmem _ (by simp))]
+        simp [nodeExpr, evalExpr, ihx, e2, u]
+      unfold elName; rw [hn]
+      rw [e3, relu_mask, hV a ha, hn]
+      simp only [TNode.evalWith]
+      rw [take_getD _ _ _ _ hrefs]
+      simp only [u, List.getD_eq_getElem?_getD, List.getElem?_map]
+      cases ((g.evalNodes S env)[x]?.getD [])[i]? <;> simp [reluBV]
+    | sum x =>
+      rw [hn] at hsh hrefs
+      simp [TNode.refs] at hrefs
+      have hs := shapeOf_sum hsh
+      simp only [TNode.shapeOf] at hsh
+      have hpos : 0 < (S.getD x []).numel := by
+        rw [take_getD _ _ _ _ hrefs] at hsh
+        split at hsh
+        · assumption
+        · cases hsh
+      let L := (g.evalNodes S env).getD x []
+      have hlx : L.length = (S.getD x []).numel := hlen x (by omega)
+      have hchain : ∀ l < (S.getD x []).numel,
+          F (tName [a, 0, l, 1]) = some ⟨w, (L.take (l + 1)).foldl (· + ·) 0#w⟩ := by
+        intro l
+        induction l with
+        | zero =>
+          intro hl
+          have ih0 := ih x hrefs (by omega) 0 hl
+          have hmem : (⟨tName [a, 0, 0, 1], .and, elName g S x 0, elName g S x 0⟩ : DfgNode) ∈ (lowerDf nm g S).nodes := by
+            apply mem_lowerDf nm g S a ha
+            simp only [lowerNode, hn, List.mem_map, List.mem_range]
+            exact ⟨0, hl, by simp⟩
+          have e := hfix _ hmem
+          simp only [nodeExpr, evalExpr, ih0] at e
+          simp at e
+          rw [e, foldl_take_succ L 0 (by omega)]
+          simp [L]
+        | succ l ihl =>
+          intro hl
+          have ihp := ihl (by omega)
+          have ihe := ih x hrefs (by omega) (l + 1) hl
+          have hmem : (⟨tName [a, 0, l + 1, 1], .add, tName [a, 0, l, 1], elName g S x (l + 1)⟩ : DfgNode) ∈ (lowerDf nm g S).nodes := by
+            apply mem_lowerDf nm g S a ha
+            simp only [lowerNode, hn, List.mem_map, List.mem_range]
+            exact ⟨l + 1, hl, by simp⟩
+          have e := hfix _ hmem
+          simp only [nodeExpr, evalExpr, ihp, ihe] at e
+          simp at e
+          rw [e, foldl_take_succ L (l + 1) (by omega)]
+          simp [L, List.getD_eq_getElem?_getD]
+      have hi0 : i = 0 := by rw [hs] at hi; simp [Shape.numel] at hi; omega
+      subst hi0
+      unfold elName; rw [hn]
+      rw [hchain _ (by omega), Nat.sub_add_cancel hpos, ← hlx, List.take_length, hV a ha, hn]
+      simp only [TNode.evalWith]
+      rw [take_getD _ _ _ _ hrefs]
+      simp [L]
     | bin op x y =>
       rw [hn] at hsh hrefs
       simp [TNode.refs] at hrefs
@@ -582,7 +749,7 @@ theorem dfgRTLM_refine (df : Dataflow) (outs : List (SigId × SigId)) (W : Nat) 
     (houtNd : (outs.map Prod.fst).Nodup)
     (hnodup : (targetsOf df.nodes).Nodup) :
     ∃ F : State, dfgRun I df.nodes = some F ∧
-      (∀ t, ∃ s, dfgTraceM df outs W (initState df W I) t = some s ∧
+      (∀ t, ∃ s, dfgTraceM df outs W (initState df W I) t = some s ∧ (∀ x ∈ inputNames df, s x = I x) ∧
         ∀ n ∈ df.nodes, cycleOf (asap df) n.target ≤ t → s n.target = F n.target) ∧
       (∀ t, ∃ s, dfgTraceM df outs W (initState df W I) (t + 1) = some s ∧
         ∀ o ∈ outs, cycleOf (asap df) o.2 ≤ t → s o.1 = F o.2) := by
@@ -642,8 +809,8 @@ theorem dfgRTLM_refine (df : Dataflow) (outs : List (SigId × SigId)) (W : Nat) 
         rw [hv, dfgRun_fixed df.nodes I F htu hFrun m hm, ← hev]
         exact evalExpr_congr s F _ (fun k hk => hop k ((sigsRead_nodeExpr m k).1 hk))
   refine ⟨F, hFrun, fun t => ?_, fun t => ?_⟩
-  · obtain ⟨s, hs, _, _, hf⟩ := hA t
-    exact ⟨s, hs, hf⟩
+  · obtain ⟨s, hs, hinS, _, hf⟩ := hA t
+    exact ⟨s, hs, hinS, hf⟩
   · obtain ⟨s, hs, hinS, hGS, hfixS⟩ := hA t
     obtain ⟨s', h1, _, _, h4⟩ :=
       stepM_ok df outs W I harith hops hIin hsrc houtT houtRead houtNd hnodup s hinS hGS
@@ -688,21 +855,25 @@ theorem lowerChecks_sound (df : Dataflow) (outs : List (SigId × SigId)) (h : lo
   · exact (h3 m hm).2
 
 theorem mem_inputNames_lowerDf {w : Nat} (nm : String) (g : TGraph w) (S : List Shape) (x : SigId) :
-    x ∈ inputNames (lowerDf nm g S) ↔ ∃ a < g.nodes.length, (g.nodes.getD a .dflt).isLeaf = true ∧
-      ∃ i < (S.getD a []).numel, x = tName [a, i] := by
-  simp only [inputNames, lowerDf, List.mem_map, List.mem_flatMap, List.mem_range, leafPorts]
-  constructor
-  · rintro ⟨p, ⟨a, ha, hp⟩, rfl⟩
-    split at hp
-    · rename_i hleaf
-      simp only [List.mem_map, List.mem_range] at hp
-      obtain ⟨i, hi, rfl⟩ := hp
-      exact ⟨a, ha, hleaf, i, hi, rfl⟩
-    · cases hp
-  · rintro ⟨a, ha, hleaf, i, hi, rfl⟩
-    refine ⟨{ name := tName [a, i], width := w, dir := .input }, ⟨a, ha, ?_⟩, rfl⟩
-    simp only [hleaf, ite_true, List.mem_map, List.mem_range]
-    exact ⟨i, hi, rfl⟩
+    x ∈ inputNames (lowerDf nm g S) ↔ (∃ a < g.nodes.length, (g.nodes.getD a .dflt).isLeaf = true ∧
+      ∃ i < (S.getD a []).numel, x = tName [a, i]) ∨ (g.hasRelu = true ∧ (x = kSh ∨ x = kOne)) := by
+  simp only [inputNames, lowerDf, List.map_append, List.mem_append]
+  apply or_congr
+  · simp only [List.mem_map, List.mem_flatMap, List.mem_range, leafPorts]
+    constructor
+    · rintro ⟨p, ⟨a, ha, hp⟩, rfl⟩
+      split at hp
+      · rename_i hleaf
+        simp only [List.mem_map, List.mem_range] at hp
+        obtain ⟨i, hi, rfl⟩ := hp
+        exact ⟨a, ha, hleaf, i, hi, rfl⟩
+      · cases hp
+    · rintro ⟨a, ha, hleaf, i, hi, rfl⟩
+      refine ⟨{ name := tName [a, i], width := w, dir := .input }, ⟨a, ha, ?_⟩, rfl⟩
+      simp only [hleaf, ite_true, List.mem_map, List.mem_range]
+      exact ⟨i, hi, rfl⟩
+  · unfold reluPorts
+    split <;> simp_all
 
 theorem leaf_val {w : Nat} (g : TGraph w) (S : List Shape) (env : Nat → List (BitVec w))
     (a : Nat) (ha : a < g.nodes.length) (hl : (g.nodes.getD a .dflt).isLeaf = true) :
@@ -710,52 +881,157 @@ theorem leaf_val {w : Nat} (g : TGraph w) (S : List Shape) (env : Nat → List (
   rw [(evalNodes_spec g S env).2 a ha]
   cases hn : g.nodes.getD a .dflt <;> rw [hn] at hl <;> simp_all [TNode.isLeaf, TNode.evalWith, leafVal]
 
+/-! ## 常數綁定（dfgToRtlC） -/
+
+theorem evalCombList_append (l1 l2 : List CombAssign) : ∀ s : State,
+    evalCombList s (l1 ++ l2) = (evalCombList s l1).bind (fun s' => evalCombList s' l2) := by
+  induction l1 with
+  | nil => intro s; rfl
+  | cons c rest ih =>
+    intro s
+    rw [List.cons_append, evalCombList.eq_2, evalCombList.eq_2]
+    cases evalExpr s c.expr with
+    | none => rfl
+    | some v =>
+      simp only [Option.bind_eq_bind, Option.bind_some]
+      exact ih (setSig s c.target v)
+
+theorem setSig_same (s : State) (k : SigId) (v : Σ w : Nat, BitVec w) (h : s k = some v) :
+    setSig s k v = s := by
+  funext k'
+  by_cases hk : k' = k
+  · subst hk; rw [setSig_self, h]
+  · rw [setSig_other _ _ _ _ hk]
+
+theorem evalCombList_consts {W : Nat} (consts : List (SigId × BitVec W)) : ∀ s : State,
+    (∀ c ∈ consts, s c.1 = some ⟨W, c.2⟩) →
+    evalCombList s (consts.map (fun c => { target := c.1, expr := .const W c.2 })) = some s := by
+  induction consts with
+  | nil => intro s _; rfl
+  | cons c rest ih =>
+    intro s h
+    simp only [List.map_cons, evalCombList, evalExpr]
+    show evalCombList (setSig s c.1 ⟨W, c.2⟩) _ = some s
+    rw [setSig_same s c.1 _ (h c (List.mem_cons_self ..))]
+    exact ih s (fun q hq => h q (List.mem_cons_of_mem _ hq))
+
+/-- 常數已在狀態中就位時，常數綁定版與多輸出版的單步相同。 -/
+theorem stepC_eq (df : Dataflow) {W : Nat} (consts : List (SigId × BitVec W)) (outs : List (SigId × SigId))
+    (s : State) (h : ∀ c ∈ consts, s c.1 = some ⟨W, c.2⟩) :
+    stepClock (dfgToRtlC df consts outs) s false = stepClock (dfgToRtlM df outs W) s false := by
+  unfold stepClock
+  simp only [dfgToRtlC, dfgToRtlM]
+  rw [evalCombList_append, evalCombList_consts consts s h]
+  rfl
+
+/-- 常數綁定版的逐週期軌跡。 -/
+def dfgTraceC (df : Dataflow) {W : Nat} (consts : List (SigId × BitVec W)) (outs : List (SigId × SigId))
+    (st0 : State) : Nat → Option State
+  | 0 => some st0
+  | t + 1 => do
+    let s ← dfgTraceC df consts outs st0 t
+    stepClock (dfgToRtlC df consts outs) s false
+
+/-- 若多輸出版的軌跡保持輸入不變，且常數都是輸入並在 I 中取正確值，則兩條軌跡相同。 -/
+theorem traceC_eq (df : Dataflow) {W : Nat} (consts : List (SigId × BitVec W)) (outs : List (SigId × SigId))
+    (st0 I : State)
+    (hM : ∀ t, ∃ s, dfgTraceM df outs W st0 t = some s ∧ ∀ x ∈ inputNames df, s x = I x)
+    (hc : ∀ c ∈ consts, c.1 ∈ inputNames df ∧ I c.1 = some ⟨W, c.2⟩) :
+    ∀ t, dfgTraceC df consts outs st0 t = dfgTraceM df outs W st0 t := by
+  intro t
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    obtain ⟨s, hs, hin⟩ := hM t
+    simp only [dfgTraceC, dfgTraceM, ih, hs, Option.bind_some]
+    exact stepC_eq df consts outs s (fun c hcm => by rw [hin c.1 (hc c hcm).1, (hc c hcm).2])
+
+theorem mem_constTies {w : Nat} (g : TGraph w) (S : List Shape) (c : SigId × BitVec w)
+    (hc : c ∈ constTies g S) :
+    (∃ a < g.nodes.length, ∃ s0 d, g.nodes.getD a .dflt = .const s0 d ∧
+      ∃ i < (S.getD a []).numel, c = (tName [a, i], d.getD i 0#w)) ∨
+    (g.hasRelu = true ∧ (c = (kSh, BitVec.ofNat w (w - 1)) ∨ c = (kOne, 1#w))) := by
+  simp only [constTies, List.mem_append, List.mem_flatMap, List.mem_range] at hc
+  rcases hc with ⟨a, ha, hm⟩ | hr
+  · left
+    split at hm
+    · rename_i s0 d hn
+      simp only [List.mem_map, List.mem_range] at hm
+      obtain ⟨i, hi, rfl⟩ := hm
+      exact ⟨a, ha, s0, d, hn, i, hi, rfl⟩
+    · cases hm
+  · right
+    split at hr
+    · rename_i h
+      simp at hr
+      exact ⟨h, hr⟩
+    · cases hr
+
 /--
-張量圖 → RTL 的端到端精化定理（roadmap3.x v3.1.0）。
+張量圖 → RTL 的端到端精化定理（roadmap3.x v3.1.0 / v3.2.0）。
 
-前提：圖通過驗證、輸入長度與形狀一致、節點皆可降階（v3.1：`input`/`const`/`bin`/`matmul`）、
-降階結果通過結構檢查 `lowerChecks`；初始狀態 I 為每個葉元素綁定其值（`const` 即常數資料）。
+前提：圖通過驗證、輸入長度與形狀一致、降階結果通過結構檢查 `lowerChecks`；
+初始狀態 I 為每個葉元素綁定其值（`const` 即常數資料），含 relu 時另綁定 `kSh = w-1`、`kOne = 1`。
 
-結論：參考語義 `eval` 成功得到 out；RTL 在每個輸出元素的排程週期之後一拍，輸出埠 `y_i` 等於 out 的第 i 個元素。
+結論：參考語義 `eval` 成功得到 out；`tensorRtl` 產生的 RTL（`dfgToRtlC`，常數在模組內部綁定）
+在每個輸出元素的排程週期之後一拍，輸出埠 `y_i` 等於 out 的第 i 個元素。
 -/
 theorem tensorRTL_refine {w : Nat} (nm : String) (g : TGraph w) (S : List Shape) (env : Nat → List (BitVec w))
     (hv : g.validate = .ok S) (henv : EnvOk g env)
-    (hsup : ∀ a < g.nodes.length, (g.nodes.getD a .dflt).lowerable = true)
     (hchk : lowerChecks (lowerDf nm g S) (outAliases g S) = true)
     (I : State)
     (hI : ∀ a < g.nodes.length, (g.nodes.getD a .dflt).isLeaf = true →
-      ∀ i < (S.getD a []).numel, I (tName [a, i]) = some ⟨w, (leafVal env a (g.nodes.getD a .dflt)).getD i 0#w⟩) :
+      ∀ i < (S.getD a []).numel, I (tName [a, i]) = some ⟨w, (leafVal env a (g.nodes.getD a .dflt)).getD i 0#w⟩)
+    (hK : g.hasRelu = true → I kSh = some ⟨w, BitVec.ofNat w (w - 1)⟩ ∧ I kOne = some ⟨w, 1#w⟩) :
     ∃ out, g.eval env = .ok out ∧
-      ∀ t, ∃ s, dfgTraceM (lowerDf nm g S) (outAliases g S) w (initState (lowerDf nm g S) w I) (t + 1) = some s ∧
+      ∀ t, ∃ s, dfgTraceC (lowerDf nm g S) (constTies g S) (outAliases g S)
+          (initState (lowerDf nm g S) w I) (t + 1) = some s ∧
         ∀ i < out.length, cycleOf (asap (lowerDf nm g S)) (elName g S g.output i) ≤ t →
           s ("y_" ++ toString i) = some ⟨w, out.getD i 0#w⟩ := by
   obtain ⟨htu, harith, hops, hin, hsrc, houtT, houtRead, houtNd, hnodup⟩ := lowerChecks_sound _ _ hchk
   have hIin : ∀ x ∈ inputNames (lowerDf nm g S), ∃ v : BitVec w, I x = some ⟨w, v⟩ := by
     intro x hx
-    obtain ⟨a, ha, hl, i, hi, rfl⟩ := (mem_inputNames_lowerDf nm g S x).1 hx
-    exact ⟨_, hI a ha hl i hi⟩
-  obtain ⟨F, hFrun, _, hout⟩ :=
+    rcases (mem_inputNames_lowerDf nm g S x).1 hx with ⟨a, ha, hl, i, hi, rfl⟩ | ⟨hr, hx | hx⟩
+    · exact ⟨_, hI a ha hl i hi⟩
+    · subst hx; exact ⟨_, (hK hr).1⟩
+    · subst hx; exact ⟨_, (hK hr).2⟩
+  obtain ⟨F, hFrun, hregs, hout⟩ :=
     dfgRTLM_refine _ _ w I htu harith hops hIin hin hsrc houtT houtRead houtNd hnodup
   have hfix := dfgRun_fixed _ I F htu hFrun
+  have hFin : ∀ x ∈ inputNames (lowerDf nm g S), F x = I x := fun x hx =>
+    dfgRun_other _ I F _ hFrun (fun q hq hqt => (hin _ hx).1 (by rw [← hqt]; exact mem_targetsOf_of_mem hq))
   have hleaf : ∀ a < g.nodes.length, (g.nodes.getD a .dflt).isLeaf = true →
       ∀ i < (S.getD a []).numel, F (tName [a, i]) = some ⟨w, ((g.evalNodes S env).getD a []).getD i 0#w⟩ := by
     intro a ha hl i hi
-    have hx : tName [a, i] ∈ inputNames (lowerDf nm g S) :=
-      (mem_inputNames_lowerDf nm g S _).2 ⟨a, ha, hl, i, hi, rfl⟩
-    rw [dfgRun_other _ I F _ hFrun (fun q hq hqt => (hin _ hx).1 (by rw [← hqt]; exact mem_targetsOf_of_mem hq)),
+    rw [hFin _ ((mem_inputNames_lowerDf nm g S _).2 (Or.inl ⟨a, ha, hl, i, hi, rfl⟩)),
       hI a ha hl i hi, leaf_val g S env a ha hl]
-  have hsem := lower_sem nm g S env hv henv hsup F hfix hleaf
+  have hKF : g.hasRelu = true → F kSh = some ⟨w, BitVec.ofNat w (w - 1)⟩ ∧ F kOne = some ⟨w, 1#w⟩ := by
+    intro hr
+    rw [hFin _ ((mem_inputNames_lowerDf nm g S _).2 (Or.inr ⟨hr, Or.inl rfl⟩)),
+      hFin _ ((mem_inputNames_lowerDf nm g S _).2 (Or.inr ⟨hr, Or.inr rfl⟩))]
+    exact hK hr
+  have hsem := lower_sem nm g S env hv henv F hfix hleaf hKF
   obtain ⟨_, hout_lt, _⟩ := validate_spec g S hv
   have hlen := evalNodes_length g S env hv henv g.output hout_lt
+  have hconst : ∀ c ∈ constTies g S, c.1 ∈ inputNames (lowerDf nm g S) ∧ I c.1 = some ⟨w, c.2⟩ := by
+    intro c hc
+    rcases mem_constTies g S c hc with ⟨a, ha, s0, d, hn, i, hi, rfl⟩ | ⟨hr, rfl | rfl⟩
+    · have hl : (g.nodes.getD a .dflt).isLeaf = true := by rw [hn]; rfl
+      refine ⟨(mem_inputNames_lowerDf nm g S _).2 (Or.inl ⟨a, ha, hl, i, hi, rfl⟩), ?_⟩
+      rw [hI a ha hl i hi, hn]
+      rfl
+    · exact ⟨(mem_inputNames_lowerDf nm g S _).2 (Or.inr ⟨hr, Or.inl rfl⟩), (hK hr).1⟩
+    · exact ⟨(mem_inputNames_lowerDf nm g S _).2 (Or.inr ⟨hr, Or.inr rfl⟩), (hK hr).2⟩
+  have htr := traceC_eq (lowerDf nm g S) (constTies g S) (outAliases g S) (initState (lowerDf nm g S) w I) I
+    (fun t => by obtain ⟨s, hs, hinS, _⟩ := hregs t; exact ⟨s, hs, hinS⟩) hconst
   refine ⟨(g.evalNodes S env).getD g.output [], by rw [TGraph.eval, hv]; rfl, fun t => ?_⟩
   obtain ⟨s, hs, hso⟩ := hout t
-  refine ⟨s, hs, fun i hi hc => ?_⟩
+  refine ⟨s, by rw [htr]; exact hs, fun i hi hc => ?_⟩
   have hmem : ("y_" ++ toString i, elName g S g.output i) ∈ outAliases g S := by
     simp only [outAliases, List.mem_map, List.mem_range]
     exact ⟨i, by rw [← hlen]; exact hi, rfl⟩
   rw [hso _ hmem hc]
   exact hsem g.output hout_lt i (by rw [← hlen]; exact hi)
-
 
 /-! ## 範例 -/
 
@@ -787,25 +1063,49 @@ theorem tmm2_refine (env : Nat → List (BitVec 8)) (henv : EnvOk tMatmul2 env) 
       ∀ i < (tMatmul2Shapes.getD a []).numel,
         I (tName [a, i]) = some ⟨8, (leafVal env a (tMatmul2.nodes.getD a .dflt)).getD i 0#8⟩) :
     ∃ out, tMatmul2.eval env = .ok out ∧
-      ∀ t, ∃ s, dfgTraceM (lowerDf "tmm2" tMatmul2 tMatmul2Shapes) (outAliases tMatmul2 tMatmul2Shapes) 8
-          (initState (lowerDf "tmm2" tMatmul2 tMatmul2Shapes) 8 I) (t + 1) = some s ∧
+      ∀ t, ∃ s, dfgTraceC (lowerDf "tmm2" tMatmul2 tMatmul2Shapes) (constTies tMatmul2 tMatmul2Shapes)
+          (outAliases tMatmul2 tMatmul2Shapes) (initState (lowerDf "tmm2" tMatmul2 tMatmul2Shapes) 8 I) (t + 1)
+          = some s ∧
         ∀ i < out.length, cycleOf (asap (lowerDf "tmm2" tMatmul2 tMatmul2Shapes))
             (elName tMatmul2 tMatmul2Shapes tMatmul2.output i) ≤ t →
           s ("y_" ++ toString i) = some ⟨8, out.getD i 0#8⟩ :=
-  tensorRTL_refine "tmm2" tMatmul2 tMatmul2Shapes env rfl henv (by decide) (by decide) I hI
+  tensorRTL_refine "tmm2" tMatmul2 tMatmul2Shapes env rfl henv (by decide) I hI
+    (fun h => absurd h (by decide))
 
-/-- 線性層 `x·W + b` 的 RTL 精化（W、b 為常數，由 I 綁定）。 -/
-theorem tlin2_refine (env : Nat → List (BitVec 8)) (henv : EnvOk tLin2 env) (I : State)
-    (hI : ∀ a < tLin2.nodes.length, (tLin2.nodes.getD a .dflt).isLeaf = true →
-      ∀ i < (tLin2Shapes.getD a []).numel,
-        I (tName [a, i]) = some ⟨8, (leafVal env a (tLin2.nodes.getD a .dflt)).getD i 0#8⟩) :
-    ∃ out, tLin2.eval env = .ok out ∧
-      ∀ t, ∃ s, dfgTraceM (lowerDf "tlin2" tLin2 tLin2Shapes) (outAliases tLin2 tLin2Shapes) 8
-          (initState (lowerDf "tlin2" tLin2 tLin2Shapes) 8 I) (t + 1) = some s ∧
-        ∀ i < out.length, cycleOf (asap (lowerDf "tlin2" tLin2 tLin2Shapes))
-            (elName tLin2 tLin2Shapes tLin2.output i) ≤ t →
+/-- `relu(x·W + b)` 的形狀表。 -/
+def tLinReluShapes : List Shape := [[1, 2], [2, 2], [1, 2], [1, 2], [1, 2], [1, 2]]
+
+example : tLinRelu.validate = .ok tLinReluShapes := by rfl
+
+example : lowerChecks (lowerDf "tlinrelu" tLinRelu tLinReluShapes) (outAliases tLinRelu tLinReluShapes) = true := by
+  decide
+
+/-- 加總範例：`sum(x ⊙ y)`（兩個長度 4 向量的點積）。 -/
+def tDot4 : TGraph 8 where
+  nodes := [ .input [4], .input [4], .bin .mul 0 1, .sum 2 ]
+  output := 3
+
+def tDot4Shapes : List Shape := [[4], [4], [4], [1]]
+
+example : tDot4.validate = .ok tDot4Shapes := by rfl
+
+example : lowerChecks (lowerDf "tdot4" tDot4 tDot4Shapes) (outAliases tDot4 tDot4Shapes) = true := by
+  decide
+
+/-- `relu(x·W + b)` 的 RTL 精化：W、b 與 relu 常數在模組內部綁定；I 只需綁定輸入 x 與這些常數。 -/
+theorem tlinrelu_refine (env : Nat → List (BitVec 8)) (henv : EnvOk tLinRelu env) (I : State)
+    (hI : ∀ a < tLinRelu.nodes.length, (tLinRelu.nodes.getD a .dflt).isLeaf = true →
+      ∀ i < (tLinReluShapes.getD a []).numel,
+        I (tName [a, i]) = some ⟨8, (leafVal env a (tLinRelu.nodes.getD a .dflt)).getD i 0#8⟩)
+    (hK : I kSh = some ⟨8, 7#8⟩ ∧ I kOne = some ⟨8, 1#8⟩) :
+    ∃ out, tLinRelu.eval env = .ok out ∧
+      ∀ t, ∃ s, dfgTraceC (lowerDf "tlinrelu" tLinRelu tLinReluShapes) (constTies tLinRelu tLinReluShapes)
+          (outAliases tLinRelu tLinReluShapes) (initState (lowerDf "tlinrelu" tLinRelu tLinReluShapes) 8 I) (t + 1)
+          = some s ∧
+        ∀ i < out.length, cycleOf (asap (lowerDf "tlinrelu" tLinRelu tLinReluShapes))
+            (elName tLinRelu tLinReluShapes tLinRelu.output i) ≤ t →
           s ("y_" ++ toString i) = some ⟨8, out.getD i 0#8⟩ :=
-  tensorRTL_refine "tlin2" tLin2 tLin2Shapes env rfl henv (by decide) (by decide) I hI
+  tensorRTL_refine "tlinrelu" tLinRelu tLinReluShapes env rfl henv (by decide) I hI (fun _ => hK)
 
 -- 延遲：2×2 矩陣乘的輸出元素在第 2 拍排定（乘法 1 拍、加法 1 拍）。
 example : (List.range 4).map (fun i => cycleOf (asap (lowerDf "tmm2" tMatmul2 tMatmul2Shapes))

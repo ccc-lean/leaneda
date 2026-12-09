@@ -56,7 +56,7 @@
 - [ ] 加入 Registry：`tmm2`（2×2 矩陣乘）、`tlin4`（4×4 線性層，無 ReLU）；cosim、LEC。
 - 風險：展開後節點數為 O(m·n·k)；4×4×4 = 64 個乘法尚可，更大形狀留給 v3.3。
 
-### v3.2.0 — 有號運算與 ReLU
+### v3.2.0 — 有號運算與 ReLU — **已完成，範圍調整**（ReLU 以遮罩恆等式降階、新增常數綁定；`BinOp` 不變；有號定點延後，見 CHANGELOG）
 
 - [ ] `BinOp` 增加 `slt`（有號比較）與 `ashr`（算術右移）；`Printer`、`IRVerilog`、`evalExpr` 同步。
   （新增建構子屬加法；既有對 `BinOp` 的 `match` 需補分支，於 CHANGELOG 標示。）
