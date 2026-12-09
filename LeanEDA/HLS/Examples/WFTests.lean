@@ -71,12 +71,7 @@ def badMuxCond : RtlModule where
 
 example : checkModule badMuxCond = some .nestedMux := by rfl
 
-/-- 負向 7（v1.2.2）：非同步 reset 尚未支援，拒絕。 -/
-def badAsyncReset : RtlModule where
-  name := "bad_async_reset"
-  syncReset := false
-
-example : checkModule badAsyncReset = some .unsupportedReset := by rfl
+-- 非同步 reset 現為合法（v2.1.0，見 AsyncReset.lean 的 `asyncCounterRTL`）；此處不再負向測試。
 
 /-- 良構是輸出的前置條件：不良構模組 emitVeryl = none。 -/
 example : emitVeryl badLoop = none := by rfl

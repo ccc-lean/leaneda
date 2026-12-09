@@ -146,7 +146,7 @@
 |---|---|---|
 | def | `examples` | 內建範例（層級範例以扁平化結果為輸出目標） |
 | def | `emitTarget` | 取得可輸出的目標（層級模組先扁平化） |
-| def | `emitAllTo` | 將全部範例輸出至 `dir`（含 Veryl.toml） |
+| def | `emitAllTo` | 同步範例輸出至 `dir`（含 Veryl.toml，reset_type = sync_high）；非同步範例輸出至 `dir ++ "_async"`（reset_type = async_high） |
 | def | `checkAll` | 良構檢查全部範例；全過回傳 0，否則回傳 1 並印出錯誤 |
 | def | `reportAll` | 印出全部範例的資源報告 |
 

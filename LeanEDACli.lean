@@ -44,7 +44,7 @@ def genSva (dir : System.FilePath) (only : List String) : IO UInt32 := do
   IO.FS.createDirAll dir
   let mut n : Nat := 0
   for (fname, mod) in examples do
-    if only.isEmpty || only.contains fname then
+    if mod.syncReset && (only.isEmpty || only.contains fname) then
       let target? := if mod.insts.isEmpty then some mod else flattenModule moduleLib mod
       match target? with
       | none => IO.eprintln s!"flatten failed: {fname}"
@@ -79,7 +79,7 @@ def genLec (dir : System.FilePath) (only : List String) : IO UInt32 := do
   IO.FS.createDirAll dir
   let mut n : Nat := 0
   for (fname, mod) in examples do
-    if only.isEmpty || only.contains fname then
+    if mod.syncReset && (only.isEmpty || only.contains fname) then
       let target? := if mod.insts.isEmpty then some mod else flattenModule moduleLib mod
       match target? with
       | none => IO.eprintln s!"flatten failed: {fname}"

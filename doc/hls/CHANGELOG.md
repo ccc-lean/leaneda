@@ -372,3 +372,19 @@
 - 本版不含 BREAKING 變更（原計畫的破壞性包已縮減為零）；路線圖 §2 v2.0.0 的條目已對應更新。
 - LEC 本版：22/23 通過；`path4_skid` 的 SAT（40 拍）超過一小時未收斂，已中止，**未驗證**（列為待辦，需縮短界限或分段證明）。
 
+## [v2.1.0] — 非同步 reset
+
+### 新增
+- `LeanEDA/HLS/AsyncReset.lean`：`asyncView`（reset 為高且模組非同步時，暫存器立即讀出 reset 值）、`resetFold` 與 `resetFold_get`、`async_view_reset`（非同步 reset 立即生效）、`stepClock_reset_regs`（時脈邊緣後暫存器為 reset 值，同步與非同步相同）、範例 `asyncCounterRTL`。
+- 輸出分專案：`syncReset = false` 的模組寫入 `build/veryl_async/`（`reset_type = "async_high"`）；同步模組仍在 `build/veryl/`。Veryl 0.23 的 `reset_type` 為專案層級設定，無法逐模組選擇（以 scratch 專案驗證，見 roadmap2.x v2.1）。
+- `Vectors.simRows`：輸出以 `asyncView` 計算；非同步模組另於 t ≡ 20 (mod 37) 施加 reset 脈衝。同步模組的向量與既有行為不變。
+- cosim：`counter_async` 通過；以移除 `posedge rst` 的突變版本驗證測試可分辨（7 處不符）。
+
+### 變更（BREAKING）
+- `WF.checkModule` 不再以 `unsupportedReset` 拒絕 `syncReset = false`；`WFError.unsupportedReset` 已移除。
+- `genSva` / `genLec` 僅處理同步模組（非同步模組的參考網表與斷言未實作）。
+
+### 驗證
+- `scripts/check_examples.sh`：同步與非同步兩個專案皆 `veryl check` 通過。
+- cosim 26/26；SVA 6/6；docgen 與 perf 通過。LEC 本版未重跑（同步範例未變）。
+

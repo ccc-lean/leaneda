@@ -7,15 +7,19 @@ lake build leaneda
 .lake/build/bin/leaneda vectors
 .lake/build/bin/leaneda mem
 .lake/build/bin/leaneda emit
-rm -rf build/sim/veryl
+rm -rf build/sim/veryl build/sim/veryl_async
 cp -R build/veryl build/sim/veryl
+cp -R build/veryl_async build/sim/veryl_async
 (cd build/sim/veryl && veryl build > /dev/null)
+(cd build/sim/veryl_async && veryl build > /dev/null)
 cd build/sim
 fail=0
 for tb in *_tb.sv; do
   case "$tb" in *_sva_tb.sv) continue ;; esac
   n=${tb%_tb.sv}
-  if iverilog -g2012 -o "tb_$n" "$tb" "veryl/$n.sv" && vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
+  # 同步專案的模組在 veryl/，非同步（reset_type = async_high）在 veryl_async/
+  if [ -f "veryl/$n.sv" ]; then src="veryl/$n.sv"; else src="veryl_async/$n.sv"; fi
+  if iverilog -g2012 -o "tb_$n" "$tb" "$src" && vvp -n "tb_$n" | grep -q "VECTORS PASS"; then
     echo "PASS $n"
   else
     echo "FAIL $n"; fail=1

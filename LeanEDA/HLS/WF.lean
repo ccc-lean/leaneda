@@ -22,8 +22,6 @@ inductive WFError where
   /-- mux 出現在運算式位置（bin / zext / trunc 的運算元內）；
       Veryl 0.23 的 if 是敘述而非運算式，printer 無法內聯展開。 -/
   | nestedMux
-  /-- `syncReset = false`：非同步 reset 尚未支援（v2.0 前）；拒絕而非靜默忽略。 -/
-  | unsupportedReset
   deriving DecidableEq, Repr
 
 /-- 運算式內完全不含 mux。 -/
@@ -101,10 +99,9 @@ def regWidthOk (env : WidthEnv) (r : RegDecl) : Bool :=
    組合目標不得為輸入埠（輸出埠由組合驅動是合法模式）。
 2. 組合邏輯為拓撲序（DAG），且所有讀取訊號已定義。
 3. 位寬環境可建構，且各暫存器位寬一致。
-4. `syncReset` 必須為 true（非同步 reset 於 v2.0 前拒絕）。
+4. `syncReset = false`（非同步）合法；其語義見 `AsyncReset.lean`，輸出須以獨立的非同步 Veryl 專案產生（`reset_type` 為專案層級設定）。
 -/
 def checkModule (m : RtlModule) : Option WFError :=
-  if !m.syncReset then some .unsupportedReset else
   match firstDup (m.ports.map (·.name)) with
   | some id => some (.nameConflict id)
   | none =>

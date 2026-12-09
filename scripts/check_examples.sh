@@ -4,3 +4,5 @@ set -e
 lake env lean --run scripts/EmitExamples.lean
 cd build/veryl
 veryl check
+cd ../veryl_async
+veryl check

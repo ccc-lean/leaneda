@@ -27,6 +27,7 @@ import LeanEDA.HLS.FsmHandshake
 import LeanEDA.HLS.CombStageRTL
 import LeanEDA.HLS.PathRTL
 import LeanEDA.HLS.ArrayRead
+import LeanEDA.HLS.AsyncReset
 
 namespace LeanEDA.HLS.Registry
 
@@ -55,6 +56,7 @@ def examples : List (String × RtlModule) := [
   ("comb_stage8", combStageRtl 8 (.bin .xor (var "in_d") (cst 0xFF#8))),
   ("path4_skid", pathRtl 8),
   ("arr_read", arrReadRTL 2 8),
+  ("counter_async", asyncCounterRTL 8),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),
@@ -68,15 +70,21 @@ def emitTarget (fname : String) (mod : RtlModule) : IO RtlModule :=
        | some m => pure m
        | none => throw (IO.userError s!"flatten failed: {fname}")
 
-/-- 將全部範例輸出至 `dir`（含 Veryl.toml）。 -/
+/-- 同步範例輸出至 `dir`（含 Veryl.toml，reset_type = sync_high）；非同步範例輸出至 `dir ++ "_async"`（reset_type = async_high）。
+Veryl 的 reset_type 為專案層級設定，因此兩類必須分屬不同專案。 -/
 def emitAllTo (dir : System.FilePath) : IO Unit := do
+  let adir : System.FilePath := System.FilePath.mk (dir.toString ++ "_async")
   IO.FS.createDirAll dir
+  IO.FS.createDirAll adir
   IO.FS.writeFile (dir / "Veryl.toml")
     "[project]\nname = \"leaneda_examples\"\nversion = \"1.0.0\"\n\n[build]\nreset_type = \"sync_high\"\n"
+  IO.FS.writeFile (adir / "Veryl.toml")
+    "[project]\nname = \"leaneda_examples\"\nversion = \"1.0.0\"\n\n[build]\nreset_type = \"async_high\"\n"
   for (fname, mod) in examples do
     let target ← emitTarget fname mod
+    let d := if mod.syncReset then dir else adir
     match emitVeryl target with
-    | some s => IO.FS.writeFile (dir / s!"{fname}.veryl") s
+    | some s => IO.FS.writeFile (d / s!"{fname}.veryl") s
     | none => throw (IO.userError s!"emitVeryl failed: {fname}")
 
 /-- 良構檢查全部範例；全過回傳 0，否則回傳 1 並印出錯誤。 -/

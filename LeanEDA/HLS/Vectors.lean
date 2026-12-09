@@ -12,6 +12,7 @@ LeanEDA / HLS — 通用模組向量（roadmap v1.4.2）
 
 import LeanEDA.HLS.Semantic
 import LeanEDA.HLS.Basic
+import LeanEDA.HLS.AsyncReset
 
 namespace LeanEDA.HLS
 
@@ -62,10 +63,11 @@ def simRows (m : RtlModule) : Nat → Nat → State → List (List Nat) → Opti
     let outs := m.ports.filter (fun p => p.dir == .output)
     let st1 := ins.foldl (fun s (ip : Nat × PortDecl) =>
       setSig s ip.2.name ⟨ip.2.width, BitVec.ofNat ip.2.width (stimVal t ip.1 ip.2.width)⟩) st
-    let rst := t == 0
+    -- 非同步模組另於 t ≡ 20 (mod 37) 施加 reset 脈衝（測試 reset 立即生效）；同步模組的向量不變。
+    let rst := t == 0 || (!m.syncReset && t % 37 == 20)
     let row : List Nat :=
       (if rst then 1 else 0) :: (ins.map (fun ip => stimVal t ip.1 ip.2.width))
-        ++ (match evalCombList st1 m.combLogic with
+        ++ (match evalCombList (asyncView m st1 rst) m.combLogic with
             | some c => outs.map (fun p => valOf c p.name)
             | none => outs.map (fun _ => 0))
     match stepClock m st1 rst with

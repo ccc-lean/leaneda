@@ -44,7 +44,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - [ ] 遷移指南 `doc/hls/migration-2.0.md`：列出每個改名的定理與範例；`CHANGELOG` 標示 BREAKING。
 - 跳過候選（若 RFC 審查不通過）：`SigId` 改動 → 保留 `String` 並以 `HashMap` 快取（效能收益降為次要）。
 
-### v2.1.0 — 非同步 reset
+### v2.1.0 — 非同步 reset — **已完成**（見 CHANGELOG [v2.1.0]；輸出分兩個 Veryl 專案，原規劃的 printer 單一專案設計已修正）
 
 **目標**：Veryl `reset_type` 的非同步模式有對應語義，不再靜默產出與 IR 不符的 RTL（承接 1.x §2.5.2 的誠實化規則）。
 
