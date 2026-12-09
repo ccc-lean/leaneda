@@ -71,7 +71,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - 驗收：`fifoNRTL_refine` 對任意 `n ≥ 1`（不只 4）；Registry 增加 `fifo_n3`、`fifo_n6`；cosim 覆蓋滿與空。
 - 若 `n` 的歸納成本超出預估，改以「`n ∈ {2,4,8}` 各自精化」的有限集合版本交付，並在 CHANGELOG 明示。
 
-### v2.3.0 — 資源綁定的共用 pass（C5）
+### v2.3.0 — 資源綁定的共用 pass（C5） — **已完成（範圍縮減）**：兩運算一加法器的具體實例與單拍精化（`SharedUnit.lean`）；通用 `shareUnits` 延後為 v2.3.x
 
 **目標**：多運算共用一個功能單元，產生控制計數器與選擇 mux，並證明綁定後的行為與未共用的排程相同。
 

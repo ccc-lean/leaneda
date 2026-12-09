@@ -406,3 +406,18 @@
 - LEC 本版未對 `fifo_n3`／`fifo_n6`／`path4g_skid` 執行（yosys 的 SAT 時間）。
 - 既有的 `pathRtl`（`path4_skid`，v1.4.9）保留不變；其精化未證明，新的精化對象是 `pathRtlG`。
 
+## [v2.3.0] — 資源綁定的共用（範圍縮減版）
+
+### 新增
+- `LeanEDA/HLS/SharedUnit.lean`：兩個加法運算綁定到同一個加法器（相位暫存器 `ph` 時間多工）。
+  `sharedAddRtl w`（共用）與 `unsharedAddRtl w`（未共用，兩個加法器）。
+- 精化：`shared_step_refine`（相位 p 時共用版本寫入的暫存器等於 x_p + y_p，另一個保持）、`unshared_step_spec`、
+  `shared_eq_unshared`（同一拍共用與未共用版本的對應次態相等）。皆無 `sorry`。
+- Registry `add2_shared`、`add2_unshared`；cosim 31/31、SVA 9/9、veryl check 通過。
+
+### 範圍縮減（相對 roadmap2.x 的規劃）
+- 原計畫的通用 `shareUnits : Schedule → Binding → RtlModule` 與其精化**延後為 v2.3.x**：本版只交付「兩個運算、一個加法器」的具體實例。
+  理由：通用的時序對齊與多單元綁定需要獨立的設計；具體實例已驗證單拍的正確性（精化定理），並作為通用 pass 的目標範例。
+- 精化為單拍；多拍的「輸入穩定」假設（同一埠在兩拍之間的取值）未形式化。
+- LEC 本版未對 `add2_shared` 與 `add2_unshared` 之間的等價執行。
+

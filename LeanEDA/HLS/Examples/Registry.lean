@@ -30,6 +30,7 @@ import LeanEDA.HLS.ArrayRead
 import LeanEDA.HLS.AsyncReset
 import LeanEDA.HLS.GenFifoRTL
 import LeanEDA.HLS.PathRefine
+import LeanEDA.HLS.SharedUnit
 
 namespace LeanEDA.HLS.Registry
 
@@ -62,6 +63,8 @@ def examples : List (String × RtlModule) := [
   ("fifo_n3", fifoNRtl 3 8),
   ("fifo_n6", fifoNRtl 6 8),
   ("path4g_skid", pathRtlG 8),
+  ("add2_shared", sharedAddRtl 8),
+  ("add2_unshared", unsharedAddRtl 8),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

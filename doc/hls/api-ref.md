@@ -621,6 +621,16 @@
 | def | `stepClock` | 單步時鐘轉移（doc/hls/spec.md §7.2）：先組合階段，再時鐘邊緣階段 |
 | def | `runCycles` | 多步執行：對 reset 序列逐套用 `stepClock` |
 
+## `LeanEDA.HLS.SharedUnit`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `sharedAddRtl` | 共用版本：一個加法器、相位暫存器 ph、結果暫存器 r0 / r1 |
+| def | `unsharedAddRtl` | 未共用版本：兩個加法器、各自的結果暫存器 u0 / u1 |
+| theorem | `shared_step_refine` | 共用的單拍精化（v2.3.0）：狀態中相位 ph = p、輸入與結果暫存器有定義時，共用版本單拍存在； - 相位 0：r0 ← x0 + y0，r1 保持，ph 翻為 1；相位 1：r1 ← x1 + y1，r0 保持，ph 翻為 0 |
+| theorem | `unshared_step_spec` | 未共用版本的單拍：u0 ← x0 + y0、u1 ← x1 + y1 |
+| theorem | `shared_eq_unshared` | 共用等價於未共用（逐拍）：相位 0 時共用版本寫入 r0 的值等於未共用版本 u0 的次態； 相位 1 時寫入 r1 的值等於 u1 的次態（同一拍的輸入） |
+
 ## `LeanEDA.HLS.SkidOrder`
 
 | 種類 | 宣告 | 說明 |
