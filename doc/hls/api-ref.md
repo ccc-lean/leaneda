@@ -458,6 +458,34 @@
 | theorem | `loopAccRTL_regs_eq` | 累加器迴圈是泛用 body 的特例（body = acc_r + x）：暫存器定義式相同 |
 | theorem | `loopBodyRTL_refine` | 泛用 body 的單步精化：若 body 只讀 acc_r / x，且其值為語義函數 `f acc x`， 則單步後 acc_r == `f acc x`，cnt 與 done 的行為同 `loopAccRTL_refine` |
 
+## `LeanEDA.HLS.MatmulSeq`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `tabChain` | 依計數器值選擇：計數器（運算式 c）等於 t 時取 `f t`（t < T） |
+| def | `aName` | 輸入 A 的元素名稱 |
+| def | `oName` | 輸出暫存器名稱 |
+| def | `yName` | 輸出埠名稱 |
+| def | `aIdx` | 第 t 拍讀取的 A 元素索引：i·k + l |
+| def | `wIdx` | 第 t 拍讀取的權重索引：l·n + j |
+| def | `mmCReg` | 計數器：0 數到 T 後停止 |
+| def | `mmAccReg` | 累加器：計數未滿 T 時每拍寫入 `mm_s` |
+| def | `mmOReg` | 輸出暫存器 idx：只在 t = idx·k + k − 1 時寫入 `mm_s` |
+| def | `matmulSeqRtl` | 時間多工矩陣乘的 RTL |
+| def | `tsel` | 選擇的步：t < T 時為 t，否則為 0（鏈的預設分支） |
+| def | `mAt` | A 的第 (idx, l) 項：A[i·k + l]（i = idx / n） |
+| def | `wAt` | 權重的第 (idx, l) 項：W[l·n + j]（j = idx % n） |
+| def | `partialS` | 輸出元素 idx 的前 r 項部分和 |
+| structure | `SeqInv` | 時間多工矩陣乘在第 t 拍開始時的不變量 |
+| def | `seqComb7` | 第 t 拍的組合階段（前 7 條指定）結束後的狀態 |
+| def | `seqTrace` | 時間多工矩陣乘的逐週期軌跡（無 reset） |
+| theorem | `matmulData_getD` | 矩陣乘資料的第 idx 個元素就是部分和走完 k 項 |
+| theorem | `matmulSeq_refine` | 時間多工矩陣乘的精化定理（roadmap3.x v3.3.0） |
+| def | `mmGraph` | 單層線性運算的張量圖：`x · W`（x 為 m×k 輸入、W 為 k×n 常數） |
+| theorem | `mmGraph_eval` | `mmGraph` 的參考語義就是 `matmulData`（任意 m、k、n） |
+| def | `mmSeq2` | 2×2 · 2×2（權重 [[1,2],[3,4]]），8 位元資料、4 位元計數器（T = 8） |
+| theorem | `mmSeq2_refine` | `mmSeq2` 的精化：第 8 拍之後輸出等於 `x · W` |
+
 ## `LeanEDA.HLS.MemRegs`
 
 | 種類 | 宣告 | 說明 |

@@ -35,6 +35,7 @@ import LeanEDA.HLS.CDC
 import LeanEDA.HLS.FixedPoint
 import LeanEDA.HLS.DSLOps
 import LeanEDA.HLS.TensorLower
+import LeanEDA.HLS.MatmulSeq
 
 namespace LeanEDA.HLS.Registry
 
@@ -77,6 +78,7 @@ def examples : List (String × RtlModule) := [
   ("tlin2", tensorRtl "tlin2" tLin2),
   ("tlinrelu", tensorRtl "tlinrelu" tLinRelu),
   ("tdot4", tensorRtl "tdot4" tDot4),
+  ("matmul_seq", mmSeq2),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

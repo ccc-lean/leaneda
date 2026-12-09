@@ -533,3 +533,28 @@
 - 未新增 `BinOp.slt` / `ashr` 或 `mux` 節點：ReLU 以既有運算的恆等式表達，免去全 IR 的破壞性變更。
 - 有號定點（`sfixMulE`、飽和截斷）仍延後。二補數下 `add`/`sub`/`mul` 的低 w 位元與有號運算一致，
   因此整數量化的推論（v3.4）不需要它；只有層間的定點重新縮放（算術右移）需要，列為 v3.x.x。
+
+## [v3.3.0] — 時間多工的矩陣乘
+
+### 新增
+- `LeanEDA/HLS/MatmulSeq.lean`：
+  - `matmulSeqRtl cw w m k n W`：只用一個乘加器、T = m·n·k 拍完成 `A · W`。計數器 `mm_c`；
+    運算元以「依計數器值選擇」的多工器鏈 `tabChain` 取得（權重直接內嵌為常數）；
+    每個輸出元素的第一項重置累加器，最後一項寫入輸出暫存器 `o_idx`。
+  - `tabChain_eval` / `tabChain_eval'`：多工器鏈的求值。
+  - `SeqInv`、`seq_comb`、`seq_step`、`seq_trace_inv`：每拍的不變量（計數器、部分和、已完成的輸出）與其保持。
+  - `matmulSeq_refine`：對**任意** m、k、n（皆 > 0）與計數器寬度（T < 2^cw），第 T 拍之後輸出埠等於 `matmulData`。
+  - `mmGraph`、`mmGraph_eval`：單層線性運算的張量圖，其參考語義等於 `matmulData`（任意 m、k、n）。
+  - 範例 `mmSeq2`（2×2·2×2）與 `mmSeq2_refine`。
+- Registry：`matmul_seq`；cosim 40/40、SVA、LEC PASS。
+
+### 資源比較（2×2·2×2、8 位元）
+| 模組 | 暫存器位元 | 乘法器 | 延遲 |
+|---|---|---|---|
+| `tmm2`（v3.1 完全展開） | 96 | 8 | 2 拍 |
+| `matmul_seq`（本版） | 44 | 1 | 8 拍 |
+
+### 與 roadmap3.x 規劃的差異
+- 權重不經 `memReadE`（需要暫存器陣列），改為多工器鏈中的常數；A 的選擇同樣用多工器鏈，不需要位址運算。
+- 未做「k 個 MAC 的 `listSched` 排程比較」；只記錄單 MAC 與完全展開兩個端點的資源。
+- 證明是一般性的（任意 m、k、n），不是只對 `m = 1`（原規劃的備援）。
