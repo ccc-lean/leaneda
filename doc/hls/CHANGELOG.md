@@ -388,7 +388,7 @@
 - `scripts/check_examples.sh`：同步與非同步兩個專案皆 `veryl check` 通過。
 - cosim 26/26；SVA 6/6；docgen 與 perf 通過。LEC 本版未重跑（同步範例未變）。
 
-## [v2.2.0]（部分）— 通用深度 FIFO 的 RTL 與精化
+## [v2.2.0] — 通用深度 FIFO 與組成路徑的精化
 
 ### 新增
 - `LeanEDA/HLS/GenFifoRTL.lean`：`fifoNRtl n w`（任意深度 n；槽位表示與 `fifo4Rtl` 相同；次態只依賴 i-1、i、i+1 三槽）。
@@ -397,7 +397,12 @@
 - Registry：`fifo_n3`、`fifo_n6`；`checkModule` / `emitVeryl` 以 `decide` / `rfl` 通過；cosim 與 SVA 通過（滿與空皆有覆蓋：深度 3 與 6 的向量中 in_ready=0 與 out_valid=0 各約 70–90 拍）。
 - 模組名稱依深度命名（`fifo_n3`、`fifo_n6`），避免 Veryl 模組重名。
 
-### 未完成
-- `pathRtl_refine`（組成路徑的精化）：尚未處理，見 roadmap2.x v2.2 C1。
-- LEC 本版未對 `fifo_n3`／`fifo_n6` 執行（yosys 的 SAT 時間）。
+- `LeanEDA/HLS/PathRefine.lean`（C1）：`pathRtlG w`（組成路徑，FIFO 暫存器取自通用 `fvRegG 4`／`fdRegG 4 w`）與 `pathG_refine`（無 `sorry`）。
+  精化關係 `RP` 的 skid 部分是**可觀察**的：`md` 只在主槽有效時、`sd` 只在側槽有效時與抽象 `skidStep` 相等（`skid_obs`、`skid_md_nv`、`skid_sd_nv`）。
+  理由：FIFO 空時 `fd0` 無定義，抽象以 `headD din` 餵入 skid；兩者只在不可觀察的位置不同。
+- Registry `path4g_skid`；cosim 29/29、SVA 9/9、veryl check 通過。
+
+### 未完成／注意
+- LEC 本版未對 `fifo_n3`／`fifo_n6`／`path4g_skid` 執行（yosys 的 SAT 時間）。
+- 既有的 `pathRtl`（`path4_skid`，v1.4.9）保留不變；其精化未證明，新的精化對象是 `pathRtlG`。
 

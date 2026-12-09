@@ -506,6 +506,20 @@
 | def | `avoidsComb` | 運算式不讀取任何組合輸出名稱 |
 | theorem | `evalExpr_avoids` | 不讀組合輸出的運算式，在兩個於非組合名稱上一致的狀態上求值相同 |
 
+## `LeanEDA.HLS.PathRefine`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `pathRtlG` | 組成路徑（通用 FIFO 暫存器版） |
+| def | `RP` | 可觀察的精化關係（新狀態的 FIFO 與 skid 部分） |
+| def | `mdW` | 主槽資料次態的顯式值（與 `mdReg` 的 mux 結構一致） |
+| def | `sdW` | 側槽資料次態的顯式值（與 `sdReg` 的 mux 結構一致） |
+| theorem | `skid_obs` | 出列輸入的無關性：`in_valid` 為真時資料須相同；否則主槽／側槽的資料只在無效時變化（不可觀察） |
+| theorem | `path_comb` | 組成路徑的組合階段：rdy_f、v_s、d_s 的值，以及其餘名稱不變 |
+| theorem | `mem_pathG` | 組成路徑暫存器的成員分類 |
+| theorem | `pathG_names_nodup` | 組成路徑的暫存器名稱互異 |
+| theorem | `pathG_refine` | 組成路徑的精化（roadmap2.x C1）：關係 `RP` 在一步後成立，且結果對應 `cStep` （FIFO 以 `fifoNStep 4` 與 `skidInReady` 接受；skid 以 `skidStep (!isEmpty) (headD din)`） |
+
 ## `LeanEDA.HLS.Perf`
 
 | 種類 | 宣告 | 說明 |
