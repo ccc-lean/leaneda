@@ -1,7 +1,7 @@
 # LeanEDA HLS — 路線圖 1.x（v1.1 → v2.0）
 
 版本：1.0
-狀態：§2.7 規劃已完成（P0 / P1 / P2-2 完成；P2-1 跳過並說明理由）；見各節勾選與 §2.7 表
+狀態：§2.7 規劃已完成（P0 / P1 / P2-2 完成；P2-1 的 LEC 於 v1.4.9 完成，綜合報告 JSON 仍跳過）；見各節勾選與 §2.7 表
 前置：[roadmap.md](roadmap.md)（v0.1 → v1.0.0 已完成並發佈）
 
 本文件承接 roadmap v0.1–v1.0 中**所有標記延後 / 未完成的項目**，
@@ -148,7 +148,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | Q5 §3.3 管線 RTL 降階 | `pipeNRTL n w`（n 級暫存器鏈）與 `pipeNRTL_refine` 對應 `pipeNFold` | 完成（`PipeRTL.lean`：`pipeNRTL n w`（n 級暫存器鏈）、`pipeNRTL_step`（單步對應 `pipeNStep`）、`pipeNRTL_fold`（串流對應 `pipeNFold`）；Registry `pipe_n3`，cosim 通過） |
 | Q6 §3.3 FIFO RTL 降階 | `fifoNRTL n w`（通用深度）與精化；若成本過高，改為跳過並保留 `fifo2Rtl`（已完成）作為降階範例 | 部分完成：深度 4 的 `fifo4Rtl w`（`Fifo4RTL.lean`，槽位表示、非 mux 運算）與精化 `fifo4Rtl_refine`（對應 `fifoNStep 4`，對所有佇列形狀與控制輸入）；Registry `fifo4`，cosim 通過（滿與停頓皆有覆蓋）。**跳過**：通用深度 `fifoNRTL n w`——需要對槽位數的歸納（計數索引的 mux 與 n 的遞迴），成本與 Q1+Q5 相當，且 Q8 所需的深度 4 已完整覆蓋。 |
 | Q7 §3.4 FSM × 握手 | FSM 控制的握手資料路徑包裝器與精化；死結靜態檢查（無出邊且非接受態）擴充 `fsmHasExit` 的使用 | 完成（`FsmHandshake.lean`：`fsmBuf`（空／滿兩狀態）、`fsmBufRtl`（狀態暫存器以通用 FSM lowering 的 `dispatchE` 產生）、`fsmBufRtl_refine`、`fsmBuf_matches_regStage`（與 `regStageStep` 一致）；靜態：`fsmBuf_hasExit`、`fsmBuf_no_unreachable`、`fsmBuf_closed`。Registry `fsm_buf`，cosim/SVA 通過） |
-| Q8 驗收 | `FIFO.ofDepth 4` + skid + combStage 組成的小資料路徑：定理 + lowering 精化 + `veryl check` | 部分完成。已完成：(a) 元件 RTL 與精化：`fifo4Rtl`（Q6）、`skidRtl`（Q3）、`combStageRtl`（`CombStageRTL.lean`，組合直通）；(b) 組成的**抽象層**順序保持定理 `comp_order`（`CompOrder.lean`：FIFO 出列 ⟺ skid 接受的握手耦合；輸出為被接受輸入的前綴）。Registry `comb_stage8`，cosim 23/23、SVA 與 veryl check 通過。**跳過**：組成後的 RTL（兩實例串接的 Veryl 與其精化）——P0-1b 的層級保持定理目前只涵蓋單一實例，多實例需要擴充並另立項。 |
+| Q8 驗收 | `FIFO.ofDepth 4` + skid + combStage 組成的小資料路徑：定理 + lowering 精化 + `veryl check` | 部分完成。已完成：(a) 元件 RTL 與精化：`fifo4Rtl`（Q6）、`skidRtl`（Q3）、`combStageRtl`（`CombStageRTL.lean`，組合直通）；(b) 組成的**抽象層**順序保持定理 `comp_order`（`CompOrder.lean`：FIFO 出列 ⟺ skid 接受的握手耦合；輸出為被接受輸入的前綴）。Registry `comb_stage8`，cosim 23/23、SVA 與 veryl check 通過。**部分完成（v1.4.9）**：組成後的 RTL `pathRtl`（`PathRTL.lean`：FIFO4 與 skid 以訊號更名併入同一模組；Registry `path4_skid`；`checkModule`、`veryl check`、cosim 24/24、SVA 通過）；已證明各暫存器次態不讀組合輸出（`avoidsComb`，`fvReg_avoids` / `fdReg_avoids`）。**跳過（精化定理 `pathRtl_refine`，另立 v2.0 項）**：FIFO 空時 `fd0` 為無定義資料，組合 RTL 的 `md`／`sd` 在 valid 為假時與抽象 `skidStep` 的數值不同；精化須改為「僅對有效項目相等」的關係，並在 din 不一致下重證 skid 的可觀察部分相等。 |
 
 ## 2.7 — 重新排序（v1.4 之後，2027-01）
 
@@ -162,7 +162,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 | P0-3 | 記憶體的語義對照 ✅（`MemSim.lean`：參考模擬以 `memRead` / `memWrite` / `memDPStep` 為準；`leaneda mem` 產生 `emitMemSP`/`emitMemDP` 的 Veryl 與測試平台；cosim 含 `mem_sp`、`mem_dp`，寫後讀衝突 29 週期覆蓋，竄改 write-first 時回報 MISMATCH） | 原本 emitter 只是字串，與語義無連結 | 完成（以共模擬對照；記憶體仍非 IR 一等公民，見 §2.5 延後項目） |
 | P1-1 | 文件正確性：API.md 狀態、spec.md 與 roadmap 勾選、`asapAux_head` 之類不存在的引用 | 文件聲稱與程式不符，會誤導後續工作 | 待辦 |
 | P1-2 | 產物衛生 ✅：`cosim.sh` 在 `build/sim/veryl` 複本內執行 `veryl build`，不再改寫已追蹤的 `build/veryl/*.sv` | 每次跑都會產生無關 diff | 完成 |
-| P2-1 | §4.2 LEC 抽查、綜合報告 JSON 解析 | **跳過（經評估）**：LEC 需要與 IR 獨立的第二 netlist（yosys 雖已安裝，但 IR 本身不是 netlist，形式等價無從下手）；cosim（v1.4.2）已提供抽樣等價檢查。綜合報告沒有既定輸入來源與 schema，無法驗收。 | 延後，需求出現時再排 |
+| P2-1 | §4.2 LEC 抽查、綜合報告 JSON 解析 | **LEC：完成（v1.4.9）**：`IRVerilog.lean` 產生與 IR 語義獨立撰寫的參考網表（`build/lec/*_ref.v`）；`scripts/lec.sh` 以 yosys `miter -equiv` + `sat -seq 40` 比對 Veryl 輸出，21/21 通過；改動參考網表的變異正確失敗。yosys 環境：系統安裝版因 libtcl 連結錯誤無法執行，僅於暫存副本修補（未修改系統軟體），`YOSYS` 環境變數可指定。**綜合報告 JSON：跳過**——沒有既定輸入來源與 schema，無法驗收。 | LEC 完成；綜合報告延後 |
 | P2-2 | §4.3 API docgen、效能回歸 CI | ✅ docgen：`scripts/docgen.py` → `doc/hls/api-ref.md`（CI 以 `--check` 檢查最新）；✅ 回歸：`scripts/perf_check.py`（輸出大小成長 >20% 或定理數減少即失敗；基準 `doc/hls/perf-baseline.json`；CI 步驟）。不計時，避免雜訊。 | 完成 |
 
 ## 2.5 — 架構審查後的修補與統一 lowering（v1.2.1 → v1.3.1）
@@ -321,7 +321,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
   不入 TCB，附於輸出並註明為檢查用途。
   附帶發現並修正：`regStageStep` / `regStageRTL` 的空暫存器（`v = false`）永遠不接受輸入（先前條件 `s.v && outReady`），
   見 CHANGELOG v1.4.3。修正後以 `regStage_accept_empty` 回歸。
-- 延後／跳過（見 §2.7 P2）：LEC 抽查（跳過，理由見 §2.7）、綜合報告 JSON（跳過，無輸入來源）；API docgen 與效能回歸 CI 已完成（§2.7 P2-2）。
+- 延後／跳過（見 §2.7 P2）：LEC 抽查已完成（v1.4.9）；綜合報告 JSON（跳過，無輸入來源）；API docgen 與效能回歸 CI 已完成（§2.7 P2-2）；組成路徑的精化定理 `pathRtl_refine`（移至 v2.0 項）。
 
 
 **主題：把 1.1–1.3 的能力變成順手的工作流。**
@@ -336,7 +336,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 
 - [x] SVA 產生：由微架構 IR 自動產生握手斷言  **完成（最小集）**：valid 穩定性、資料 `$stable`、重置斷言（Sva.lean）；ready 無死鎖為環境假設（註解列出）。
   （valid 穩定性、ready 無死鎖假設）與 reset 斷言，附於輸出。
-- [ ] LEC 抽查管線：printer 輸出 vs IR 語義的獨立等價性抽查  **跳過**（見 §2.7 P2-1）。
+- [x] LEC 抽查管線：printer 輸出 vs 獨立參考網表的等價性抽查  **完成（v1.4.9，見 §2.7 P2-1）**。
   （自動化抽樣 + 報告，明示不構成 Lean 證明）。
 - [ ] 綜合報告解析：讀取外部工具 JSON（面積 / 時序），回饋至  **跳過**（見 §2.7 P2-1：無既定輸入來源與 schema）。
   `ResourceReport` 呈現（唯讀、不入 TCB）。
@@ -346,8 +346,7 @@ v2.0 ───── 破壞性重構緩衝版本（遠期）
 - [x] API 參考自動產生（docgen：從模組 docstring 產生）。  **完成**：`scripts/docgen.py` → `doc/hls/api-ref.md`（CI `--check`）。
 - [x] 效能回歸自動化：CI 記錄證明編譯時間 + printer 輸出大小，  **完成（不計時，改記確定性指標）**：`scripts/perf_check.py`（定理數與輸出大小；CI 步驟）。
   超過閾值警告。
-- [ ] IR 構建 helper 補完（承接：v0.2「IR 構建 helper」）：**跳過**（低優先，語法糖；有需求時再補）：
-  暫存器鏈、記憶體、握手表白語法糖。
+- [~] IR 構建 helper 補完（承接：v0.2「IR 構建 helper」）：**部分完成（v1.4.9，`Helpers.lean`）**：`var'`、暫存器鏈 `regChain`（`regChain_length` 證明長度）、埠組 `vrPorts`、延遲線 `delayLineRTL`。**跳過**：記憶體與握手的語法糖（現有 `RegDecl` 直接構造已足夠，無額外收益）。
 
 ### 驗收標準
 

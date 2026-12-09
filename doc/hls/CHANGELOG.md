@@ -342,3 +342,18 @@
 - Veryl 0.23 後端 printer（`veryl check` + transpile 實測通過）。
 - `counter8` 範例：reset / 單步遞增 / n 週期歸納定理。
 - `doc/hls/spec.md` 設計規格書。
+
+## [v1.4.9] — 1.x 收尾：組成路徑 RTL、LEC、IR helper
+
+### 新增
+- `PathRTL.lean`：`pathRtl`（深度 4 FIFO 與 skid 以訊號更名併入同一模組，`path4_skid`）；`renameE` 與更名保持求值 `evalExpr_rename`；`avoidsComb`（運算式不讀組合輸出）與 `evalExpr_avoids`；`fvReg_avoids` / `fdReg_avoids`。
+- `Helpers.lean`：`var'`、`regChain`（`regChain_length`）、`vrPorts`、`delayLineRTL`。
+- `LEC`：`scripts/lec.sh` 與 `leaneda lec`（`IRVerilog.lean` 的參考網表；yosys `miter -equiv` + `sat -seq 40`）；21/21 通過，改動參考網表的變異正確失敗。
+- Registry：`path4_skid`；cosim 24/24、SVA 通過、`veryl check` 通過。
+
+### 跳過／延後
+- `pathRtl_refine`（組成路徑的精化定理）：FIFO 空時 `fd0` 無定義，`md`／`sd` 在 valid 為假時與抽象不同；需改為僅對有效項目的關係，移至 v2.0。
+- 綜合報告 JSON（無既定輸入來源與 schema）；通用深度 FIFO RTL；綁定的共用 pass（維持 1.x 既定跳過理由）。
+
+### 環境注意
+- 系統的 yosys 因 libtcl 連結錯誤無法執行；僅於暫存副本修補，未修改系統軟體。`YOSYS` 環境變數可指定可用的 yosys。
