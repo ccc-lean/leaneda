@@ -54,7 +54,7 @@ RFC 草案位於 [doc/hls/rfc/](rfc/)：[RFC-0001](rfc/rfc-0001-sigid-nat.md)（
 - [ ] 驗收：SVA 增加非同步 reset 斷言（reset 不需時脈即生效）；cosim 以非同步 reset 的 testbench 覆蓋。
 - 跳過候選：若 Veryl 目標版本不支援 `reset_async_high` 語法，僅在語義層保留，printer 拒絕輸出並回報（與 1.x 的 `unsupportedReset` 同策略）。
 
-### v2.2.0 — 組成與通用深度的精化
+### v2.2.0 — 組成與通用深度的精化 — **進行中**：C2（通用深度 FIFO）已完成（`GenFifoRTL.lean`，見 CHANGELOG）；C1（`pathRtl_refine`）待辦
 
 **目標**：補完 1.x 留下的兩個精化缺口（C1、C2）。
 

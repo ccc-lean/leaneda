@@ -280,6 +280,37 @@
 | theorem | `fsmBufRtl_refine` | FSM 控制的握手資料路徑的精化（roadmap §2.8 Q7）：單步 RTL 的狀態暫存器 == `fsmStep fsmBuf`， 資料暫存器 == 握手語義（就緒時載入 in_d） |
 | theorem | `fsmBuf_matches_regStage` | 與 regStageStep 的對應：valid 為「狀態 == 滿」，資料依就緒載入（以語義模型逐條比對） |
 
+## `LeanEDA.HLS.GenFifoRTL`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `fvAt` | 第 i 槽有效位（i ≥ n 時為常數 0） |
+| def | `fdAt` | 第 i 槽資料（i ≥ n 時為常數 0） |
+| def | `popG` | 出列 = 頭槽有效 ∧ out_ready |
+| def | `bvG` | 出列後第 i 槽有效 |
+| def | `bdG` | 出列後第 i 槽資料 |
+| def | `accG` | 接受 = in_valid ∧ 出列後末槽空 |
+| def | `prevG` | 第 i 槽的前一槽條件（第 0 槽恆真） |
+| def | `pushG` | 第 i 槽寫入條件 |
+| def | `fifoNRtl` | 深度 n 的 FIFO RTL（寬度 w） |
+| def | `GF` | 狀態對應（通用 n）：槽有效位、資料（有效槽）與控制輸入 |
+| theorem | `band_one` | 與常數 1 的 and 為恆等 |
+| theorem | `bnot1` | 1-bit 反相（xor 1） |
+| def | `popB` | 出列條件（與 `fifoNStep` 一致） |
+| def | `mOf` | 出列後佔用槽數 m |
+| theorem | `bool_bv_id` | 出列後佔用：bv_i ⟺ i < m |
+| def | `accS` | 接受條件（出列後仍有空間）的 Bool 形式 |
+| def | `prevS` | 第 i 槽寫入條件的 Bool 形式（前一槽條件：第 0 槽恆真） |
+| theorem | `fifo_shape` | `fifoNStep` 的列表形式：出列後的尾段，接上被接受的輸入 |
+| theorem | `fifo_len` | 長度：`\|q'\| = 佔用槽數 m + 接受位 |
+| theorem | `fv_next_eq` | 第 j 槽有效位的次態（Bool 形式）等於 \|q'\| > j |
+| theorem | `mux1_val` | 條件為已知 1 位元布林值時，mux 求值等於選定的分支 |
+| theorem | `data_val` | 資料槽次態：\|q'\| > j 時等於 q' 的第 j 項 |
+| theorem | `nv_eq` | 次態求值（無致能）：求值結果寬度相符時，`nextRegVal` 即為該值 |
+| theorem | `len_le` | 佔用長度上界：\|q'\| ≤ n |
+| def | `GFS` | 輸出端的狀態對應（與 `GF` 的前三項相同，不含輸入） |
+| theorem | `gfifo_refine` | 通用深度 FIFO 的精化（roadmap2.x C2）：狀態對應 `GF`（且 \|q\| ≤ n，1 ≤ n）時， 單步 RTL 存在，且結果對應 `fifoNStep n` 的佇列（有效位與資料） |
+
 ## `LeanEDA.HLS.Handshake`
 
 | 種類 | 宣告 | 說明 |

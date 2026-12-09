@@ -28,6 +28,7 @@ import LeanEDA.HLS.CombStageRTL
 import LeanEDA.HLS.PathRTL
 import LeanEDA.HLS.ArrayRead
 import LeanEDA.HLS.AsyncReset
+import LeanEDA.HLS.GenFifoRTL
 
 namespace LeanEDA.HLS.Registry
 
@@ -57,6 +58,8 @@ def examples : List (String × RtlModule) := [
   ("path4_skid", pathRtl 8),
   ("arr_read", arrReadRTL 2 8),
   ("counter_async", asyncCounterRTL 8),
+  ("fifo_n3", fifoNRtl 3 8),
+  ("fifo_n6", fifoNRtl 6 8),
   ("feistel_round", feistelRound),
   ("fir4", fir4),
   ("fir4_sched", fir4Sched),

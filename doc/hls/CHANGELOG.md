@@ -388,3 +388,16 @@
 - `scripts/check_examples.sh`：同步與非同步兩個專案皆 `veryl check` 通過。
 - cosim 26/26；SVA 6/6；docgen 與 perf 通過。LEC 本版未重跑（同步範例未變）。
 
+## [v2.2.0]（部分）— 通用深度 FIFO 的 RTL 與精化
+
+### 新增
+- `LeanEDA/HLS/GenFifoRTL.lean`：`fifoNRtl n w`（任意深度 n；槽位表示與 `fifo4Rtl` 相同；次態只依賴 i-1、i、i+1 三槽）。
+- 精化 `gfifo_refine`：狀態對應 `GF`（|q| ≤ n，1 ≤ n）時，單步 RTL 存在，且結果對應 `fifoNStep n`（有效位與資料）。無 `sorry`。
+  關鍵引理：出列後佔用 m 滿足 `bv_i ⟺ i < m`（`bool_bv_id`）；`fifo_shape` 給出 `fifoNStep` 的列表形式。
+- Registry：`fifo_n3`、`fifo_n6`；`checkModule` / `emitVeryl` 以 `decide` / `rfl` 通過；cosim 與 SVA 通過（滿與空皆有覆蓋：深度 3 與 6 的向量中 in_ready=0 與 out_valid=0 各約 70–90 拍）。
+- 模組名稱依深度命名（`fifo_n3`、`fifo_n6`），避免 Veryl 模組重名。
+
+### 未完成
+- `pathRtl_refine`（組成路徑的精化）：尚未處理，見 roadmap2.x v2.2 C1。
+- LEC 本版未對 `fifo_n3`／`fifo_n6` 執行（yosys 的 SAT 時間）。
+
