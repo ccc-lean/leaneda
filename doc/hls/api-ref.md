@@ -162,6 +162,33 @@
 | def | `feistelRound` | 一輪加密的組合資料路徑：nl = r；nr = l XOR (r + k) |
 | theorem | `feistelRTL_refine` | RTL 精化（定理鏈第 2 環）：`feistelRound` 的組合語義 == 數學規格 `roundP`， 對任意明文與金鑰成立 |
 
+## `LeanEDA.HLS.Examples.Mlp`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `mlpGraph` | 4 → 6（ReLU）→ 3 的 MLP 張量圖 |
+| theorem | `mlp_refine` | MLP 的 RTL 精化（`tensorRTL_refine` 的實例） |
+| theorem | `mlp_latency` | 延遲：三個輸出都在第 15 拍排定 |
+| def | `argmaxInt` | 有號 argmax（同分時取較小索引） |
+| def | `evalLogits` | 參考語義的輸出 logits |
+| def | `mlpRtl` | RTL 模組 |
+| def | `rtlInit` | RTL 模擬的初始狀態：輸入埠綁定 x，暫存器與常數取 0（常數在第一拍組合階段即被綁定） |
+| def | `runN` | 以 `stepClock` 跑 n 拍 |
+| def | `rtlLogits` | RTL 在 16 拍後的輸出 logits（排程延遲 15 拍，輸出別名再晚一拍） |
+| def | `mlpReport` | 測試集上的比對報告 |
+
+## `LeanEDA.HLS.Examples.MlpData`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `w1` | 第一層權重（4×6，row-major） |
+| def | `b1` | 第一層偏置（1×6） |
+| def | `w2` | 第二層權重（6×3，row-major） |
+| def | `b2` | 第二層偏置（1×3） |
+| def | `testX` | 測試集特徵（每列 4 個 0..7 的整數） |
+| def | `testY` | 測試集標籤 |
+| def | `pyPred` | Python 端整數推論的預測（供交叉比對） |
+
 ## `LeanEDA.HLS.Examples.Registry`
 
 | 種類 | 宣告 | 說明 |

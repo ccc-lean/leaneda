@@ -558,3 +558,26 @@
 - 權重不經 `memReadE`（需要暫存器陣列），改為多工器鏈中的常數；A 的選擇同樣用多工器鏈，不需要位址運算。
 - 未做「k 個 MAC 的 `listSched` 排程比較」；只記錄單 MAC 與完全展開兩個端點的資源。
 - 證明是一般性的（任意 m、k、n），不是只對 `m = 1`（原規劃的備援）。
+
+## [v3.4.0] — 量化 MLP 推論示範
+
+### 新增
+- `scripts/train_mlp.py`：自行產生合成資料（三類、四個 0..7 的整數特徵；不下載外部資料集），
+  以 numpy 訓練 4 → 6（ReLU）→ 3 的 MLP，權重量化到 [-7, 7]，輸出 `MlpData.lean`。
+  腳本會檢查最壞情況的中間值界（9181 < 32767），保證 16 位元模運算不溢位。
+- `LeanEDA/HLS/Examples/Mlp.lean`：
+  - `mlpGraph`：`relu(x·W1 + b1)·W2 + b2` 的張量圖。
+  - `mlp_validate`、`mlp_checks`（`decide`）、`mlp_refine`（`tensorRTL_refine` 的實例）、`mlp_latency`（15 拍）。
+  - `mlpReport` / `leaneda mlp`：在 90 筆測試資料上三方比對。
+- Registry：`mlp`。
+
+### 結果
+- RTL 逐週期模擬的 logits 與參考語義 `eval` 相同：90/90。
+- argmax 與 Python 端整數推論相同：90/90。
+- 準確率：89/90（浮點模型 0.978，整數模型 0.989）。
+- cosim 41/41、SVA OK；LEC 以 `equiv_simple` + `equiv_induct` 證明 2528 個對應點全部等價（0.41 秒）。
+  原本 40 拍的有界 `sat -seq 40` 在這個規模上 10 分鐘內跑不完。
+
+### 與 roadmap3.x 規劃的差異
+- 資料集是合成的（避免外部下載），不是 MNIST 或 Iris。
+- 使用完全展開的 `tensorRtl`，不是 v3.3 的時間多工版本：`matmulSeqRtl` 目前只支援單一 matmul，不支援整個圖。

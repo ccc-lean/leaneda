@@ -34,3 +34,4 @@ import LeanEDA.HLS.Examples.Fir
 import LeanEDA.HLS.TensorIR
 import LeanEDA.HLS.TensorLower
 import LeanEDA.HLS.MatmulSeq
+import LeanEDA.HLS.Examples.Mlp

@@ -6,6 +6,7 @@ LeanEDA CLI（roadmap v0.9）
   leaneda check     — 全部範例良構檢查
   leaneda report    — 全部範例資源報告
   leaneda vectors [name ...] — 產生共模擬向量與測試平台（預設全部範例）
+  leaneda mlp       — 量化 MLP：參考語義、RTL 模擬與 Python 推論的三方比對（roadmap3.x v3.4.0）
 -/
 
 import LeanEDA
@@ -14,12 +15,13 @@ import LeanEDA.HLS.Vectors
 import LeanEDA.HLS.Sva
 import LeanEDA.HLS.MemSim
 import LeanEDA.HLS.IRVerilog
+import LeanEDA.HLS.Examples.Mlp
 
 open LeanEDA.HLS
 open LeanEDA.HLS.Registry
 
 def usage : String :=
-  "usage: leaneda [emit|check|report|vectors [name ...]|sva [name ...]|mem]"
+  "usage: leaneda [emit|check|report|vectors [name ...]|sva [name ...]|mem|lec [name ...]|mlp]"
 
 /-- 全部範例（或指定名稱）的共模擬向量與測試平台（roadmap v1.4.2）。 -/
 def genVectors (dir : System.FilePath) (only : List String) (cycles : Nat) : IO UInt32 := do
@@ -106,6 +108,7 @@ def main (args : List String) : IO UInt32 := do
   | ["report"] => Registry.reportAll; return 0
   | "sva" :: rest => genSva ("build" / "sim") rest
   | ["mem"] => genMem ("build" / "sim")
+  | ["mlp"] => IO.println Mlp.mlpReport; return 0
   | "lec" :: rest => genLec ("build" / "lec") rest
   | "vectors" :: rest =>
     let cycles := 256
