@@ -673,8 +673,12 @@
 
 | 種類 | 宣告 | 說明 |
 |---|---|---|
-| def | `castVeryl` | 位寬轉換的 Veryl 形式：Veryl 0.23 的無號型別僅有 u8／u16／u32／u64，故 8、16、32、64 位元 以 `as uN`（對無號運算式為零擴充或截斷）輸出；其他寬度保留 `as logic<N>`，由 `veryl check` 拒絕 |
+| def | `castVeryl` | 位寬轉換的 Veryl 形式：Veryl 0.23 的無號型別僅有 u8／u16／u32／u64，故 8、16、32、64 位元 以 `as uN`（對無號運算式為零擴充或截斷）輸出 |
 | def | `exprToVeryl` | 運算式列印 |
+| def | `stdWidth` | Veryl 有對應無號型別的寬度 |
+| structure | `CastAcc` | 提升轉型的累積狀態：下一個編號與 `(名稱, 寬度, 右側運算式)` |
+| def | `hoistCasts` | 任意位寬轉型（roadmap3.x v3.5.0）：非標準寬度的 `zext`／`trunc` 改為新訊號 `cast_k`， 並記錄 `var cast_k: logic<N>; assign cast_k = e;` |
+| def | `hoistModule` | 對整個模組提升轉型（組合邏輯、暫存器的下一值與致能） |
 | def | `fmtPortType` | 埠型別：`clk`/`rst` 用 Veryl 內建 `clock` / `reset` 型別，其餘用 `logic<W>` |
 | def | `isOutputPort` | 輸出埠名稱集合（不宣告 `var`、由專屬驅動區處理） |
 | def | `lowerAssign` | 賦值 lowering：RHS 頂層的 mux 鏈展開為巢狀 if-else 敘述， 其餘運算式直接賦值 |

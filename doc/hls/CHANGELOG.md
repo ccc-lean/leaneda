@@ -581,3 +581,24 @@
 ### 與 roadmap3.x 規劃的差異
 - 資料集是合成的（避免外部下載），不是 MNIST 或 Iris。
 - 使用完全展開的 `tensorRtl`，不是 v3.3 的時間多工版本：`matmulSeqRtl` 目前只支援單一 matmul，不支援整個圖。
+
+## [v3.5.0] — 驗證擴展性
+
+### 新增
+- **無界 LEC**：`leaneda lec` 為每個案例多產生 `<name>.eq.ys`，內容是 yosys 的
+  `equiv_make` → `equiv_simple -seq 2` → `equiv_induct -seq 2` → `equiv_status -assert`。
+  這個流程依名稱對應訊號與暫存器，再以歸納證明對所有可達狀態等價，不受拍數限制。
+  `scripts/lec.sh` 先跑這個流程（通過時印 `LEC PROVEN`）；失敗才退回原本 40 拍的有界 miter（印 `LEC PASS (bounded 40)`）。
+  - 結果：39 個案例中 37 個得到無界證明，包括 2.x 只能做 12 拍有界檢查的 `fifo_n6`、`path4_skid`、`path4g_skid`，
+    以及 v3.4 的 `mlp`（2528 個對應點，0.41 秒；原本的 40 拍 SAT 在 10 分鐘內跑不完）。
+    `ring_gen`、`toggle_gen` 仍只有有界檢查。
+  - 突變檢查：`lec.sh` 會把 `fifo_n6` 參考網表的一個 `&` 改成 `|`，equiv 流程必須回報失敗，以確認它不是空洞地通過。
+- **任意位寬轉型**（Printer）：`hoistCasts` / `hoistModule` 把寬度不是 8/16/32/64 的 `zext`／`trunc`
+  提升為 `var cast_k: logic<N>; assign cast_k = e;`，SV 指派的零擴充或截斷語義與 IR 一致；巢狀轉型由內而外處理。
+  新範例 `cast_odd`（5、7、9、12、13、20 位元）通過 Veryl 建置、cosim 與無界 LEC。
+- RFC-0001 重新評估（§8）：最大範例的向量產生 1.42 秒，未達 10 秒門檻，維持不改 `SigId`。
+
+### 與 roadmap3.x 規劃的差異
+- 原規劃是「由 Lean 精化證明的不變量產生 SVA，讓 `sat -tempinduct` 收斂」。實作時發現 yosys 的 `equiv_*` 流程以暫存器對應做歸納，
+  直接就收斂，因此改用它，不產生 SVA 不變量。代價是這個流程依賴兩邊的暫存器名稱一致
+  （本專案的兩個輸出器都從同一個 IR 取名，所以成立）。

@@ -97,6 +97,16 @@ def genLec (dir : System.FilePath) (only : List String) : IO UInt32 := do
             s!"hierarchy -top miter_{fname}\n" ++
             "sat -seq 40 -set-init-zero -prove-asserts\n"
           IO.FS.writeFile (dir / s!"{fname}.ys") ys
+          -- 無界等價（roadmap3.x v3.5.0）：依名稱對應訊號與暫存器，equiv_simple 證明每個對應點，
+          -- equiv_induct 以「所有對應點在前幾拍成立」為歸納假設補上其餘的點。
+          let eq := s!"read_verilog -sv ../sim/veryl/{fname}.sv\n" ++
+            s!"read_verilog {fname}_ref.v\n" ++
+            "proc\nopt_clean\n" ++
+            s!"rename leaneda_examples_{m.name} gold\n" ++
+            s!"rename {m.name}_ref gate\n" ++
+            "equiv_make gold gate equiv\nhierarchy -top equiv\n" ++
+            "equiv_simple -seq 2\nequiv_induct -seq 2\nequiv_status -assert\n"
+          IO.FS.writeFile (dir / s!"{fname}.eq.ys") eq
           n := n + 1
   IO.println s!"wrote {n} reference netlists and yosys scripts"
   return 0

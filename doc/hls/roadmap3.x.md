@@ -83,7 +83,7 @@
 - [ ] 端到端：Lean `eval` → RTL cosim（iverilog）三方結果一致；記錄量化前後準確率。
 - 決定點：是否改用真實資料集（例如 MNIST 縮小版）需使用者確認（涉及下載）。
 
-### v3.5.0 — 驗證擴展性
+### v3.5.0 — 驗證擴展性 — **已完成**（以 yosys equiv 歸納取代 SVA 不變量；37/39 無界證明；見 CHANGELOG）
 
 承接 2.x 的已知瓶頸（`fifo_n6`、`path4_skid`、`path4g_skid` 的 LEC 只過 12 拍有界檢查，歸納證明未收斂）：
 
