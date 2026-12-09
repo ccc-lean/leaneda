@@ -3,6 +3,30 @@
 由 `scripts/docgen.py` 從 `LeanEDA/HLS/*.lean` 的 docstring 產生；請勿手動編輯。
 只列出有 docstring 的宣告；穩定性等級見 [API.md](API.md)。
 
+## `LeanEDA.HLS.ArrayRead`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `arrRdChain` | 以位址運算式 `ad` 的讀出鏈（前 k 個字） |
+| def | `memReadE` | 完整的 2^aw 字陣列讀出（位址為運算式 `ad`） |
+| theorem | `memRdChain_eq_arr` | 既有讀出鏈是位址為 `addr` 訊號的特例 |
+| theorem | `arrRdChain_eval` | 讀出鏈的求值：位址運算式的值為 a（< k 個字）時取字 a 的內容 |
+| theorem | `memReadE_eval` | 完整讀出的求值：位址運算式的值為 a 時取字 a |
+| def | `arrReadRTL` | 範例：4 字暫存器檔，寫入埠 (waddr, wdata, we)，讀出埠位址為運算式 `raddr xor 1`（非直接訊號） |
+
+## `LeanEDA.HLS.AsyncReset`
+
+| 種類 | 宣告 | 說明 |
+|---|---|---|
+| def | `resetFold` | 所有暫存器寫入其 reset 值（與 `updateRegs C true` 相同的折疊） |
+| def | `asyncView` | 非同步 reset 視圖：reset 為高且模組為非同步時，暫存器取 reset 值 |
+| theorem | `resetFold_other` | 折疊不影響未出現於 regs 中的名稱 |
+| theorem | `resetFold_get` | 名稱不重複時，折疊後每個暫存器讀出其 reset 值 |
+| theorem | `async_view_reset` | 非同步 reset 視圖的正確性：reset 為高時所有暫存器讀出 reset 值 |
+| theorem | `stepClock_reset_regs` | 時脈邊緣（reset 為高）後，暫存器全為 reset 值（同步與非同步模組皆然） |
+| def | `cntNext` | 計數器次態：en 為真則加一 |
+| def | `asyncCounterRTL` | 範例：非同步 reset 的 8 位元計數器（輸出為暫存器的組合讀出） |
+
 ## `LeanEDA.HLS.Basic`
 
 | 種類 | 宣告 | 說明 |
@@ -143,7 +167,6 @@
 | def | `badWidth` | 負向 4：暫存器位寬不符（nextExpr 為 4 bit，暫存器為 8 bit） |
 | def | `badTarget` | 負向 5：組合目標與輸入埠同名 |
 | def | `badMuxCond` | 負向 6（v1.2.2）：mux 條件式含 mux（先前漏檢，會輸出 `<nested-mux>`） |
-| def | `badAsyncReset` | 負向 7（v1.2.2）：非同步 reset 尚未支援，拒絕 |
 
 ## `LeanEDA.HLS.Fifo2RTL`
 

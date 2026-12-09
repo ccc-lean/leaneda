@@ -1,6 +1,6 @@
 # RFC-0002：記憶體讀取併入 `CombExpr`
 
-- 狀態：**草案（Draft）**，待使用者決定方案（見 §6）
+- 狀態：**已決定：方案 B（糖衣，以 `memReadE` 實作）**；方案 A 列為 v2.x 候選（見 §7）
 - 對應路線圖：[roadmap2.x.md](../roadmap2.x.md) §2 v2.0.0 的 RFC-2（對應 roadmap1.x §2.2 的 v2.0 延後註記）
 - 破壞性：是（`CombExpr` 新增建構子；若採方案 A，`State` 與 `RtlModule` 結構也改變）
 
@@ -66,3 +66,15 @@
 1. 採用 A、B、C 哪一個？（建議：B）
 2. 若採 B：是否接受「`memRead` 為暫存器陣列糖衣」的命名（在 API 中以 `regArrayRead` 之類名稱呈現，避免 `memRead` 的誤解）？
 3. 若採 A：是否與 RFC-0001 的方案 A 同版本進行？（建議：否，分開排程）
+
+## 7. 決定與實作（v2.0.0）
+
+採方案 B，實作於 `LeanEDA/HLS/ArrayRead.lean`：
+
+- `arrRdChain aw dw ad k`：以任意位址運算式 `ad` 的 mux 鏈（與既有 `memRdChain` 同構，位址不再固定為 `addr`）。
+- `memReadE aw dw ad`：2^aw 字的完整讀出；**不是** `CombExpr` 的新建構子，`IR` 語義未改動，因此沒有破壞性變更。
+- 定理：`memRdChain_eq_arr`（既有讀出鏈是特例）、`arrRdChain_eval`、`memReadE_eval`（位址運算式的值為 a 時讀出字 a）。
+- 範例 `arr_read`（Registry）：4 字暫存器檔，讀出位址為 `raddr xor 1`，覆蓋「位址非直接訊號」的情況；cosim 通過。
+
+名稱：沿用 `memReadE`（E 表示運算式），文件明示它是糖衣、不是記憶體原語，避免讀者誤以為 SRAM 語義已被證明。
+方案 A（IR 記憶體的狀態與寫入語句）仍是 v2.x 候選，觸發條件同 §3。

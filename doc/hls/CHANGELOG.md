@@ -357,3 +357,18 @@
 
 ### 環境注意
 - 系統的 yosys 因 libtcl 連結錯誤無法執行；僅於暫存副本修補，未修改系統軟體。`YOSYS` 環境變數可指定可用的 yosys。
+
+## [v2.0.0] — 2.x 第一版：陣列讀出糖衣；SigId 決定保留 String
+
+### 新增
+- `LeanEDA/HLS/ArrayRead.lean`：`memReadE aw dw ad`（以任意位址運算式讀取 2^aw 字，RFC-0002 方案 B）、`arrRdChain`、`memRdChain_eq_arr`、`arrRdChain_eval`、`memReadE_eval`。
+- Registry `arr_read`（4 字暫存器檔，讀出位址為 `raddr xor 1`）；cosim 通過。
+
+### 決定（RFC）
+- RFC-0001（`SigId` → `Nat`）：**維持 `String`**，移出 v2.0.0。量測：狀態操作合成基準約 9 倍加速，但端到端未量測，依 RFC 門檻退回方案 C（見 `doc/hls/rfc/rfc-0001-sigid-nat.md` §7）。
+- RFC-0002（`memRead`）：採方案 B（糖衣）。`CombExpr` 未新增建構子，IR 語義未改，因此本版**無破壞性變更**；真正的記憶體原語（方案 A）列為 v2.x 候選。
+
+### 注意
+- 本版不含 BREAKING 變更（原計畫的破壞性包已縮減為零）；路線圖 §2 v2.0.0 的條目已對應更新。
+- LEC 本版：22/23 通過；`path4_skid` 的 SAT（40 拍）超過一小時未收斂，已中止，**未驗證**（列為待辦，需縮短界限或分段證明）。
+
